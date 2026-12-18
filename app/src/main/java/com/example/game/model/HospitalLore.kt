@@ -220,11 +220,12 @@ object HospitalLore {
         "ANTARMUKA & KODE" to "Kotlin • Jetpack Compose • Surgical Cryo-Tactical UI",
         "MUSIK & BACKSOUND" to "Kevin MacLeod (incompetech.com) — CC BY 4.0\nGhost Story • Deep Noise • Unseen Horrors • The Escalation",
         "NARASI TRAILER" to "Voice-Over Indonesia — ElevenLabs (Spuds Oxley)",
-        "AUDIO SPASIAL 3D" to "SoundPool SFX Horor + Sintesis PCM Stereo 3D Waktu Nyata",
+        "AUDIO FOLEY & SFX (CC0)" to "Kenney (kenney.nl) — CC0 1.0\nRPG Audio • Impact Sounds • Interface & UI Audio • Sci-Fi Sounds",
+        "AUDIO SPASIAL 3D" to "SoundPool SFX Asli + Sintesis PCM Stereo 3D Waktu Nyata",
         "AI & SCARE DIRECTOR" to "FSM Stealth 7-Status • Pathfinding A* • Jumpscare Dinamis",
         "PENYIMPANAN" to "Penyimpanan Lokal Terverifikasi (Manual & Auto-Checkpoint)",
         "LATAR LOKASI" to "RSU St. Jude Memorial • 12+ Sektor Terhubung",
         "TIPOGRAFI" to "Chakra Petch • Space Grotesk • JetBrains Mono",
-        "VERSI" to "v1.3.0 — Edisi Cryo-Tactical & Aset 3D Baru (Bahasa Indonesia)",
+        "VERSI" to "v1.4.0 — Edisi Realisme SFX, Properti Terbumi & Lobi Baru",
     )
 }

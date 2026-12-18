@@ -40,6 +40,11 @@ class HospitalRenderer(
 
     private val textures = ProceduralTextures()
     private var staticBatches: List<StaticBatch> = emptyList()
+    @Volatile private var pendingBatches: List<StaticBatch>? = null
+    @Volatile private var sceneGen = 0
+    private var texturesReady = false
+    private var sceneReady = false
+    private var warmupFrames = 0
 
     // Shader programs & uniform/attribute locations
     private var litProg = 0
@@ -155,11 +160,27 @@ class HospitalRenderer(
         puBright = GLES20.glGetUniformLocation(partProg, "uBrightness")
 
         releaseStaticVbos()
-        textures.generateAll(resources, assets)
-        val objModels = ObjLoader.loadHospitalModels(assets)
-        staticBatches = HospitalGeometry.buildStaticBatches(simulation.map, objModels)
-        uploadStaticVbos()
-        buildDustParticles()
+        pendingBatches = null
+        texturesReady = false
+        sceneReady = false
+        warmupFrames = 0
+        val gen = ++sceneGen
+        Thread({
+            try {
+                val objModels = ObjLoader.loadHospitalModels(assets)
+                val built = HospitalGeometry.buildStaticBatches(simulation.map, objModels)
+                if (sceneGen == gen) {
+                    pendingBatches = built
+                }
+            } catch (_: Throwable) {
+                if (sceneGen == gen) {
+                    pendingBatches = HospitalGeometry.buildStaticBatches(simulation.map, emptyMap())
+                }
+            }
+        }, "HospitalScenePreload").apply {
+            isDaemon = true
+            start()
+        }
         lastFrameNs = System.nanoTime()
         fpsAccumNs = 0L
         fpsFrames = 0
@@ -243,6 +264,27 @@ class HospitalRenderer(
             fpsAccumNs = 0L
             fpsFrames = 0
             onFpsUpdate(smoothedFps.toInt().coerceIn(1, 240), avgMs)
+        }
+
+        // Present initial dark clear frame immediately so SurfaceSyncGroup never times out (1000ms limit)
+        if (!sceneReady) {
+            GLES20.glClearColor(0.012f, 0.018f, 0.020f, 1f)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+            warmupFrames++
+            if (warmupFrames == 2 && !texturesReady) {
+                textures.generateAll(resources, assets)
+                buildDustParticles()
+                texturesReady = true
+            }
+            val built = pendingBatches
+            if (texturesReady && built != null) {
+                staticBatches = built
+                pendingBatches = null
+                uploadStaticVbos()
+                sceneReady = true
+                lastFrameNs = System.nanoTime()
+            }
+            return
         }
 
         simulation.step(dt)
@@ -483,7 +525,7 @@ class HospitalRenderer(
         val fogR = 0.015f + tension * 0.055f + (if (emergencyOverride) 0.03f else 0f)
         val fogG = 0.024f * (1f - tension * 0.55f)
         val fogB = 0.027f * (1f - tension * 0.60f)
-        val fogDensity = if (screen == GameScreen.MAIN_MENU) 0.070f else 0.086f + tension * 0.022f
+        val fogDensity = if (screen == GameScreen.MAIN_MENU) 0.056f else 0.086f + tension * 0.022f
 
         GLES20.glClearColor(fogR, fogG, fogB, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
@@ -499,7 +541,11 @@ class HospitalRenderer(
         GLES20.glUniformMatrix4fv(uMvp, 1, false, vpMatrix, 0)
         GLES20.glUniform1i(uTex, 0)
         GLES20.glUniform3f(uCamPos, camX, camY, camZ)
-        val ambScale = if (powerOn) 1.25f else 0.96f
+        val ambScale = when {
+            screen == GameScreen.MAIN_MENU -> 1.42f
+            powerOn -> 1.25f
+            else -> 0.96f
+        }
         GLES20.glUniform3f(uAmbient, 0.088f * ambScale, 0.108f * ambScale, 0.105f * ambScale)
         GLES20.glUniform3f(uFogColor, fogR, fogG, fogB)
         GLES20.glUniform1f(uFogDensity, fogDensity)

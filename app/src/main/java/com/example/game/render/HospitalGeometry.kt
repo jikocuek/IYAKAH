@@ -364,10 +364,9 @@ object HospitalGeometry {
             PropKind.CHAIR -> {
                 val chObj = if ((p.id.hashCode() and 1) == 0) models["chair_a"] else models["chair_b"]
                 if (chObj != null) {
-                    val slightTilt = if (p.id == "chair_hall") 0.14f else 0f
                     chObj.appendFitHeight(
                         furn, p.x, 0f, p.z,
-                        targetHeight = 0.92f, yawRad = yaw, rollRad = slightTilt,
+                        targetHeight = 0.92f, yawRad = yaw, rollRad = 0f,
                         r = 0.86f, g = 0.88f, b = 0.86f,
                     )
                 } else {
@@ -404,10 +403,13 @@ object HospitalGeometry {
                 val crObj = models["crate_large"]
                 if (crObj != null) {
                     crObj.appendFitHeight(dung, p.x, 0f, p.z, targetHeight = 0.88f, yawRad = yaw, r = 0.88f, g = 0.86f, b = 0.82f)
-                    models["crate_small"]?.appendFitHeight(
-                        dung, wx(0.10f, -0.06f), 0.88f, wz(0.10f, -0.06f),
-                        targetHeight = 0.44f, yawRad = yaw + 0.42f, r = 0.80f, g = 0.82f, b = 0.80f,
-                    )
+                    // Keep crates that hold interactive pickups flat & clear so items sit directly on the lid
+                    if (p.id !in setOf("crate_b1", "crate_b2", "crate_s1")) {
+                        models["crate_small"]?.appendFitHeight(
+                            dung, wx(0.10f, -0.06f), 0.88f, wz(0.10f, -0.06f),
+                            targetHeight = 0.44f, yawRad = yaw + 0.42f, r = 0.80f, g = 0.82f, b = 0.80f,
+                        )
+                    }
                 } else {
                     bx(wood, 0f, 0.42f, 0f, 0.82f, 0.82f, 0.82f, 0.78f, 0.68f, 0.54f)
                     bx(wood, 0f, 0.82f, 0f, 0.88f, 0.08f, 0.88f, 0.62f, 0.52f, 0.40f)
@@ -588,7 +590,7 @@ object HospitalGeometry {
         }
     }
 
-    /** Multi-part realistic 3D pickups with smooth cylindrical & beveled silhouettes and subtle glint cues. */
+    /** Multi-part realistic 3D pickups resting flush on real surfaces with grounded contact shadows and subtle glint cues. */
     fun appendPickups(
         pickups: List<PickupState>,
         worldTime: Float,
@@ -598,82 +600,83 @@ object HospitalGeometry {
     ) {
         for (p in pickups) {
             if (p.collected) continue
-            val bob = sin(worldTime * 2.4f + p.x) * 0.028f
-            val spin = worldTime * 0.85f + p.z
-            val cy = cos(spin); val sy = sin(spin)
-            val y = p.y + bob + 0.055f
-            val pulse = 0.78f + 0.22f * sin(worldTime * 4.0f + p.x * 0.7f)
+            // Grounded static resting orientation — zero levitation, zero arcade bobbing/spinning!
+            val restYaw = ((p.x * 1.37f + p.z * 2.19f) % (PI * 2.0).toFloat())
+            val cy = cos(restYaw); val sy = sin(restYaw)
+            val y = p.y
+            val pulse = 0.72f + 0.28f * sin(worldTime * 3.4f + p.x * 0.7f)
             fun wx(lx: Float, lz: Float) = p.x + lx * cy + lz * sy
             fun wz(lx: Float, lz: Float) = p.z - lx * sy + lz * cy
 
-            // Subtle grounded ambient shadow underneath
-            shadowMesh.groundQuad(p.x, p.y + 0.01f, p.z, 0.22f, 0.22f, 0.12f, 0.14f, 0.16f)
+            // Tight grounded ambient contact shadow right underneath the resting item
+            shadowMesh.groundQuad(p.x, y + 0.003f, p.z, 0.20f, 0.20f, 0.08f, 0.10f, 0.12f)
 
             when (p.kind) {
                 PickupKind.FLASHLIGHT -> {
-                    // Cylindrical tactical flashlight: barrel, flared head bezel, tail cap & warm glowing lens
-                    metalMesh.frustumZ(wx(0f, -0.02f), y + 0.04f, wz(0f, -0.02f), 0.036f, 0.038f, 0.24f, 10, spin, 0.24f, 0.26f, 0.28f)
-                    metalMesh.frustumZ(wx(0f, 0.14f), y + 0.04f, wz(0f, 0.14f), 0.038f, 0.062f, 0.10f, 10, spin, 0.34f, 0.36f, 0.38f)
-                    metalMesh.frustumZ(wx(0f, -0.15f), y + 0.04f, wz(0f, -0.15f), 0.040f, 0.038f, 0.04f, 8, spin, 0.56f, 0.56f, 0.54f)
-                    metalMesh.box(wx(0f, 0.06f), y + 0.08f, wz(0f, 0.06f), 0.024f, 0.018f, 0.04f, spin, 0.88f, 0.28f, 0.22f)
-                    emissiveMesh.frustumZ(wx(0f, 0.192f), y + 0.04f, wz(0f, 0.192f), 0.050f, 0.050f, 0.012f, 10, spin, 1.0f * pulse, 0.88f * pulse, 0.52f * pulse)
+                    // Cylindrical tactical flashlight resting sideways flush on the nightstand (bezel radius = 0.062)
+                    val fy = y + 0.062f
+                    metalMesh.frustumZ(wx(0f, -0.02f), fy, wz(0f, -0.02f), 0.036f, 0.038f, 0.24f, 10, restYaw, 0.24f, 0.26f, 0.28f)
+                    metalMesh.frustumZ(wx(0f, 0.14f), fy, wz(0f, 0.14f), 0.038f, 0.062f, 0.10f, 10, restYaw, 0.34f, 0.36f, 0.38f)
+                    metalMesh.frustumZ(wx(0f, -0.15f), fy, wz(0f, -0.15f), 0.040f, 0.038f, 0.04f, 8, restYaw, 0.56f, 0.56f, 0.54f)
+                    metalMesh.box(wx(0f, 0.06f), fy + 0.040f, wz(0f, 0.06f), 0.024f, 0.018f, 0.04f, restYaw, 0.88f, 0.28f, 0.22f)
+                    emissiveMesh.frustumZ(wx(0f, 0.192f), fy, wz(0f, 0.192f), 0.050f, 0.050f, 0.012f, 10, restYaw, 1.0f * pulse, 0.88f * pulse, 0.52f * pulse)
                 }
                 PickupKind.KEY -> {
-                    // Ornate brass hospital key: ring bow, collar, slender shaft & double teeth
-                    metalMesh.frustumY(wx(-0.09f, 0f), y + 0.03f, wz(-0.09f, 0f), 0.058f, 0.058f, 0.022f, 10, 0.96f, 0.78f, 0.28f)
-                    metalMesh.frustumY(wx(-0.09f, 0f), y + 0.032f, wz(-0.09f, 0f), 0.028f, 0.028f, 0.026f, 8, 0.12f, 0.10f, 0.06f)
-                    metalMesh.cylinderX(wx(0.03f, 0f), y + 0.03f, wz(0.03f, 0f), 0.014f, 0.19f, 8, spin, 0.96f, 0.78f, 0.28f)
-                    metalMesh.box(wx(0.08f, 0.034f), y + 0.03f, wz(0.08f, 0.034f), 0.022f, 0.018f, 0.052f, spin, 0.96f, 0.78f, 0.28f)
-                    metalMesh.box(wx(0.115f, 0.028f), y + 0.03f, wz(0.115f, 0.028f), 0.020f, 0.018f, 0.040f, spin, 0.96f, 0.78f, 0.28f)
-                    emissiveMesh.frustumY(wx(-0.09f, 0f), y + 0.055f, wz(-0.09f, 0f), 0.032f, 0.032f, 0.008f, 8, 1.0f * pulse, 0.84f * pulse, 0.34f * pulse)
+                    // Ornate brass hospital key lying flat flush on the surface
+                    metalMesh.frustumY(wx(-0.09f, 0f), y + 0.011f, wz(-0.09f, 0f), 0.058f, 0.058f, 0.022f, 10, 0.96f, 0.78f, 0.28f)
+                    metalMesh.frustumY(wx(-0.09f, 0f), y + 0.013f, wz(-0.09f, 0f), 0.028f, 0.028f, 0.026f, 8, 0.12f, 0.10f, 0.06f)
+                    metalMesh.cylinderX(wx(0.03f, 0f), y + 0.014f, wz(0.03f, 0f), 0.014f, 0.19f, 8, restYaw, 0.96f, 0.78f, 0.28f)
+                    metalMesh.box(wx(0.08f, 0.034f), y + 0.009f, wz(0.08f, 0.034f), 0.022f, 0.018f, 0.052f, restYaw, 0.96f, 0.78f, 0.28f)
+                    metalMesh.box(wx(0.115f, 0.028f), y + 0.009f, wz(0.115f, 0.028f), 0.020f, 0.018f, 0.040f, restYaw, 0.96f, 0.78f, 0.28f)
+                    emissiveMesh.frustumY(wx(-0.09f, 0f), y + 0.025f, wz(-0.09f, 0f), 0.030f, 0.030f, 0.006f, 8, 1.0f * pulse, 0.84f * pulse, 0.34f * pulse)
                 }
                 PickupKind.KEYCARD -> {
-                    // Sleek PVC lab badge with dark magnetic stripe & glowing cyan RFID chip
-                    metalMesh.box(p.x, y + 0.03f, p.z, 0.22f, 0.016f, 0.14f, spin, 0.88f, 0.94f, 0.96f)
-                    metalMesh.box(wx(0f, -0.042f), y + 0.039f, wz(0f, -0.042f), 0.21f, 0.005f, 0.032f, spin, 0.16f, 0.20f, 0.24f)
-                    emissiveMesh.box(wx(-0.055f, 0.018f), y + 0.040f, wz(-0.055f, 0.018f), 0.052f, 0.006f, 0.040f, spin, 0.36f * pulse, 0.98f * pulse, 0.94f * pulse)
-                    emissiveMesh.box(wx(0.05f, 0.022f), y + 0.040f, wz(0.05f, 0.022f), 0.07f, 0.005f, 0.016f, spin, 0.42f * pulse, 0.96f * pulse, 0.92f * pulse)
+                    // Sleek PVC lab badge lying flat flush on the operating pad
+                    metalMesh.box(p.x, y + 0.008f, p.z, 0.22f, 0.016f, 0.14f, restYaw, 0.88f, 0.94f, 0.96f)
+                    metalMesh.box(wx(0f, -0.042f), y + 0.018f, wz(0f, -0.042f), 0.21f, 0.004f, 0.032f, restYaw, 0.16f, 0.20f, 0.24f)
+                    emissiveMesh.box(wx(-0.055f, 0.018f), y + 0.019f, wz(-0.055f, 0.018f), 0.052f, 0.005f, 0.040f, restYaw, 0.36f * pulse, 0.98f * pulse, 0.94f * pulse)
+                    emissiveMesh.box(wx(0.05f, 0.022f), y + 0.019f, wz(0.05f, 0.022f), 0.07f, 0.004f, 0.016f, restYaw, 0.42f * pulse, 0.96f * pulse, 0.92f * pulse)
                 }
                 PickupKind.BATTERY -> {
-                    // Dual cylindrical lithium cells with amber sleeve & metallic terminals
+                    // Dual upright lithium cells resting flush on floor/shelf/barrel
                     for (offX in listOf(-0.048f, 0.048f)) {
                         val bx = wx(offX, 0f); val bz = wz(offX, 0f)
-                        metalMesh.frustumY(bx, y + 0.065f, bz, 0.038f, 0.038f, 0.115f, 10, 0.18f, 0.20f, 0.22f)
-                        metalMesh.frustumY(bx, y + 0.105f, bz, 0.0395f, 0.0395f, 0.036f, 10, 0.92f, 0.72f, 0.18f)
-                        emissiveMesh.frustumY(bx, y + 0.130f, bz, 0.018f, 0.018f, 0.018f, 8, 1.0f * pulse, 0.88f * pulse, 0.34f * pulse)
+                        metalMesh.frustumY(bx, y + 0.058f, bz, 0.038f, 0.038f, 0.115f, 10, 0.18f, 0.20f, 0.22f)
+                        metalMesh.frustumY(bx, y + 0.098f, bz, 0.0395f, 0.0395f, 0.036f, 10, 0.92f, 0.72f, 0.18f)
+                        emissiveMesh.frustumY(bx, y + 0.123f, bz, 0.018f, 0.018f, 0.016f, 8, 1.0f * pulse, 0.88f * pulse, 0.34f * pulse)
                     }
                 }
                 PickupKind.MEDKIT -> {
-                    // White molded trauma kit with carrying handle, dual latches & crisp 3D '+' red cross
-                    val ms = spin * 0.35f
+                    // White molded trauma kit sitting flat flush on floor/shelf/crate
+                    val ms = restYaw * 0.25f
                     val mcy = cos(ms); val msy = sin(ms)
-                    metalMesh.box(p.x, y + 0.07f, p.z, 0.30f, 0.14f, 0.23f, ms, 0.96f, 0.96f, 0.94f)
-                    metalMesh.box(p.x - msy * 0.135f, y + 0.07f, p.z - mcy * 0.135f, 0.12f, 0.032f, 0.036f, ms, 0.82f, 0.18f, 0.16f) // handle
-                    emissiveMesh.box(p.x, y + 0.145f, p.z, 0.15f, 0.012f, 0.046f, ms, 1.0f * pulse, 0.20f * pulse, 0.18f * pulse)
-                    emissiveMesh.box(p.x, y + 0.145f, p.z, 0.046f, 0.012f, 0.15f, ms, 1.0f * pulse, 0.20f * pulse, 0.18f * pulse)
+                    metalMesh.box(p.x, y + 0.070f, p.z, 0.30f, 0.14f, 0.23f, ms, 0.96f, 0.96f, 0.94f)
+                    metalMesh.box(p.x - msy * 0.135f, y + 0.070f, p.z - mcy * 0.135f, 0.12f, 0.032f, 0.036f, ms, 0.82f, 0.18f, 0.16f)
+                    emissiveMesh.box(p.x, y + 0.144f, p.z, 0.15f, 0.010f, 0.046f, ms, 1.0f * pulse, 0.20f * pulse, 0.18f * pulse)
+                    emissiveMesh.box(p.x, y + 0.144f, p.z, 0.046f, 0.010f, 0.15f, ms, 1.0f * pulse, 0.20f * pulse, 0.18f * pulse)
                 }
                 PickupKind.DOCUMENT -> {
-                    // Manila folder + offset crisp white sheet + red stamp band
+                    // Manila folder + sheet lying flat flush on the desk
                     val ds = 0.28f
-                    metalMesh.box(p.x, y + 0.012f, p.z, 0.31f, 0.014f, 0.23f, ds, 0.72f, 0.62f, 0.42f)
-                    emissiveMesh.box(p.x + 0.01f, y + 0.022f, p.z + 0.01f, 0.28f, 0.008f, 0.20f, ds + 0.09f, 0.92f * pulse, 0.88f * pulse, 0.74f * pulse)
-                    emissiveMesh.box(p.x - 0.04f, y + 0.028f, p.z - 0.03f, 0.11f, 0.004f, 0.035f, ds + 0.09f, 0.95f, 0.24f, 0.20f)
+                    metalMesh.box(p.x, y + 0.007f, p.z, 0.31f, 0.014f, 0.23f, ds, 0.72f, 0.62f, 0.42f)
+                    emissiveMesh.box(p.x + 0.01f, y + 0.017f, p.z + 0.01f, 0.28f, 0.007f, 0.20f, ds + 0.09f, 0.92f * pulse, 0.88f * pulse, 0.74f * pulse)
+                    emissiveMesh.box(p.x - 0.04f, y + 0.022f, p.z - 0.03f, 0.11f, 0.004f, 0.035f, ds + 0.09f, 0.95f, 0.24f, 0.20f)
                 }
                 PickupKind.TAPE -> {
-                    // Audio cassette with dark shell, paper label & twin spool reels
-                    val ts = spin * 0.55f
+                    // Audio cassette resting flat flush on surface
+                    val ts = restYaw * 0.4f
                     val tcy = cos(ts); val tsy = sin(ts)
-                    metalMesh.box(p.x, y + 0.024f, p.z, 0.22f, 0.032f, 0.14f, ts, 0.20f, 0.22f, 0.25f)
-                    metalMesh.box(p.x, y + 0.041f, p.z, 0.18f, 0.006f, 0.095f, ts, 0.76f, 0.82f, 0.88f)
-                    emissiveMesh.frustumY(p.x - tcy * 0.046f, y + 0.046f, p.z + tsy * 0.046f, 0.024f, 0.024f, 0.008f, 8, 0.58f * pulse, 0.86f * pulse, 1.0f * pulse)
-                    emissiveMesh.frustumY(p.x + tcy * 0.046f, y + 0.046f, p.z - tsy * 0.046f, 0.024f, 0.024f, 0.008f, 8, 0.58f * pulse, 0.86f * pulse, 1.0f * pulse)
+                    metalMesh.box(p.x, y + 0.016f, p.z, 0.22f, 0.032f, 0.14f, ts, 0.20f, 0.22f, 0.25f)
+                    metalMesh.box(p.x, y + 0.034f, p.z, 0.18f, 0.006f, 0.095f, ts, 0.76f, 0.82f, 0.88f)
+                    emissiveMesh.frustumY(p.x - tcy * 0.046f, y + 0.039f, p.z + tsy * 0.046f, 0.024f, 0.024f, 0.006f, 8, 0.58f * pulse, 0.86f * pulse, 1.0f * pulse)
+                    emissiveMesh.frustumY(p.x + tcy * 0.046f, y + 0.039f, p.z - tsy * 0.046f, 0.024f, 0.024f, 0.006f, 8, 0.58f * pulse, 0.86f * pulse, 1.0f * pulse)
                 }
                 PickupKind.DRIVE -> {
-                    // Ruggedized Lazarus Blackbox drive with dark bumper corners & twin amber/crimson LEDs
-                    metalMesh.box(p.x, y + 0.06f, p.z, 0.26f, 0.10f, 0.16f, spin, 0.24f, 0.26f, 0.28f)
-                    metalMesh.box(p.x, y + 0.114f, p.z, 0.22f, 0.012f, 0.12f, spin, 0.88f, 0.52f, 0.12f)
-                    emissiveMesh.box(wx(0.06f, 0.082f), y + 0.07f, wz(0.06f, 0.082f), 0.036f, 0.022f, 0.012f, spin, 1.0f * pulse, 0.62f * pulse, 0.14f * pulse)
-                    emissiveMesh.box(wx(-0.02f, 0.082f), y + 0.07f, wz(-0.02f, 0.082f), 0.036f, 0.022f, 0.012f, spin, 1.0f, 0.22f, 0.16f)
+                    // Ruggedized Lazarus Blackbox drive sitting solidly flush on crate lid
+                    metalMesh.box(p.x, y + 0.050f, p.z, 0.26f, 0.10f, 0.16f, restYaw, 0.24f, 0.26f, 0.28f)
+                    metalMesh.box(p.x, y + 0.104f, p.z, 0.22f, 0.010f, 0.12f, restYaw, 0.88f, 0.52f, 0.12f)
+                    emissiveMesh.box(wx(0.06f, 0.082f), y + 0.056f, wz(0.06f, 0.082f), 0.036f, 0.022f, 0.012f, restYaw, 1.0f * pulse, 0.62f * pulse, 0.14f * pulse)
+                    emissiveMesh.box(wx(-0.02f, 0.082f), y + 0.056f, wz(-0.02f, 0.082f), 0.036f, 0.022f, 0.012f, restYaw, 1.0f, 0.22f, 0.16f)
                 }
             }
         }

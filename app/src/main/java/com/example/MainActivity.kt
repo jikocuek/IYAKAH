@@ -45,6 +45,7 @@ import com.example.ui.screens.HospitalMapOverlay
 import com.example.ui.screens.InventoryOverlay
 import com.example.ui.screens.KeypadPuzzleOverlay
 import com.example.ui.screens.LabReagentPuzzleOverlay
+import com.example.ui.screens.LoadingScreen
 import com.example.ui.screens.MainMenuScreen
 import com.example.ui.screens.PauseMenuOverlay
 import com.example.ui.screens.SettingsOverlay
@@ -117,13 +118,14 @@ private fun HorrorEscapeApp(
     val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val showStudioIntro by viewModel.showStudioIntro.collectAsStateWithLifecycle()
+    val loadingState by viewModel.loadingState.collectAsStateWithLifecycle()
     val fps by viewModel.fps.collectAsStateWithLifecycle()
 
-    BackHandler(enabled = showStudioIntro || overlay != ActiveOverlay.NONE || hud.screen != GameScreen.MAIN_MENU) {
-        if (showStudioIntro) {
-            viewModel.dismissStudioIntro()
-        } else {
-            viewModel.onBackPressed()
+    BackHandler(enabled = showStudioIntro || loadingState != null || overlay != ActiveOverlay.NONE || hud.screen != GameScreen.MAIN_MENU) {
+        when {
+            showStudioIntro -> viewModel.dismissStudioIntro()
+            loadingState != null -> Unit
+            else -> viewModel.onBackPressed()
         }
     }
 
@@ -298,7 +300,7 @@ private fun HorrorEscapeApp(
         }
 
         // Floating real-time FPS telemetry pill on Menu, Trailer, Pause, Game Over & Ending
-        if (settings.showFps && !showStudioIntro && hud.screen != GameScreen.PLAYING && hud.screen != GameScreen.JUMPSCARE) {
+        if (settings.showFps && !showStudioIntro && loadingState == null && hud.screen != GameScreen.PLAYING && hud.screen != GameScreen.JUMPSCARE) {
             FpsOverlayBadge(
                 fps = fps.fps,
                 frameMs = fps.frameMs,
@@ -313,6 +315,14 @@ private fun HorrorEscapeApp(
                         .displayCutoutPadding()
                         .padding(top = 56.dp, end = 26.dp)
                 },
+            )
+        }
+
+        // Cinematic Surgical Cryo-Tactical Loading Screen between menu/pause and active gameplay
+        loadingState?.let { state ->
+            LoadingScreen(
+                state = state,
+                onFinished = viewModel::finishLoading,
             )
         }
 

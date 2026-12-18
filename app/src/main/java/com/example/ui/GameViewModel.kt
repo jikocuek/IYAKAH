@@ -41,6 +41,13 @@ data class FpsTelemetry(
     val frameMs: Float = 16.7f,
 )
 
+data class LoadingTransition(
+    val areaName: String,
+    val missionIndex: Int,
+    val isContinue: Boolean,
+    val seed: Int,
+)
+
 class GameViewModel(application: Application) : AndroidViewModel(application), SimulationCallbacks {
 
     private val settingsRepo = SettingsRepository(application)
@@ -78,6 +85,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
     private val _showStudioIntro = MutableStateFlow(true)
     val showStudioIntro: StateFlow<Boolean> = _showStudioIntro.asStateFlow()
 
+    private val _loadingState = MutableStateFlow<LoadingTransition?>(null)
+    val loadingState: StateFlow<LoadingTransition?> = _loadingState.asStateFlow()
+
     val settings: StateFlow<GameSettings> = settingsRepo.settingsFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -110,6 +120,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
 
     private var toastSeq = 0
     private var savePulseSeq = 0
+    private var loadingSeed = 0
 
     init {
         simulation.callbacks = this
@@ -217,13 +228,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
         }
     }
 
+    fun finishLoading() {
+        val wasActive = _loadingState.value != null
+        _loadingState.value = null
+        if (wasActive) {
+            audioEngine.play(SoundEvent.DOOR_UNLOCK, volume = 0.55f)
+        }
+    }
+
     fun startNewGameConfirmed() {
         _overlay.value = ActiveOverlay.NONE
         viewModelScope.launch {
             saveRepo.clearAll()
         }
         simulation.startNewGame()
-        audioEngine.play(SoundEvent.DOOR_UNLOCK, volume = 0.5f)
+        val snap = simulation.snapshot()
+        _loadingState.value = LoadingTransition(
+            areaName = snap.areaName,
+            missionIndex = snap.missionIndex,
+            isContinue = false,
+            seed = ++loadingSeed,
+        )
         publishHud()
     }
 
@@ -233,6 +258,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
             if (data != null) {
                 _overlay.value = ActiveOverlay.NONE
                 simulation.loadSave(data)
+                val snap = simulation.snapshot()
+                _loadingState.value = LoadingTransition(
+                    areaName = snap.areaName,
+                    missionIndex = snap.missionIndex,
+                    isContinue = true,
+                    seed = ++loadingSeed,
+                )
                 publishHud()
             } else {
                 onToast(getApplication<Application>().getString(R.string.toast_no_valid_save))
@@ -247,6 +279,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
             if (data != null) {
                 _overlay.value = ActiveOverlay.NONE
                 simulation.loadSave(data)
+                val snap = simulation.snapshot()
+                _loadingState.value = LoadingTransition(
+                    areaName = snap.areaName,
+                    missionIndex = snap.missionIndex,
+                    isContinue = true,
+                    seed = ++loadingSeed,
+                )
                 onToast(getApplication<Application>().getString(R.string.toast_checkpoint_loaded))
                 publishHud()
             } else {

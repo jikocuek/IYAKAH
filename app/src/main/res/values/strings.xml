@@ -5,7 +5,7 @@
     <string name="game_title_line_2">ESCAPE 3D</string>
     <string name="game_title_display">HORROR ESCAPE 3D</string>
     <string name="game_tagline">KABUR ATAU MATI</string>
-    <string name="game_version">v1.2.0</string>
+    <string name="game_version">v1.4.0</string>
     <string name="developer_name">jiko</string>
     <string name="developer_presents">SEBUAH KARYA DARI</string>
     <string name="developer_by_label">DIKEMBANGKAN OLEH</string>
@@ -28,6 +28,25 @@
     <string name="menu_battery_label">BATERAI 100%</string>
     <string name="menu_endings_format">AKHIR %1$d/3</string>
     <string name="menu_save_summary_format">Misi %1$d/12 • %2$s • %3$s</string>
+    <string name="menu_status_quarantine">KARANTINA // 02:14 WIB</string>
+    <string name="menu_dossier_label">ARSIP SIMPANAN</string>
+    <string name="menu_dossier_empty">SIAP DIMULAI</string>
+    <string name="menu_dossier_hint">RSU St. Jude Memorial — Bangsal IV</string>
+    <string name="menu_audio_tip">Gunakan earphone</string>
+
+    <string name="loading_title_new">MEMUAT SEKTOR</string>
+    <string name="loading_title_continue">MEMULIHKAN PROGRES</string>
+    <string name="loading_stage_1">Memuat aset 3D &amp; arsitektur rumah sakit...</string>
+    <string name="loading_stage_2">Menyiapkan pencahayaan, kabut &amp; bayangan...</string>
+    <string name="loading_stage_3">Mengkalibrasi audio spasial &amp; foley...</string>
+    <string name="loading_stage_4">Memverifikasi pintu, kunci &amp; properti...</string>
+    <string name="loading_stage_5">Siap masuk — tetap senyap.</string>
+    <string name="loading_tip_label">PROTOKOL BERTAHAN HIDUP</string>
+    <string name="loading_tip_1">Gunakan jongkok di koridor sempit agar suara langkahmu tidak terdengar.</string>
+    <string name="loading_tip_2">Matikan senter dan masuk ke loker besi saat langkah berat mulai mendekat.</string>
+    <string name="loading_tip_3">Dengarkan derit pintu dan bunyi logam di sekitarmu memakai earphone.</string>
+    <string name="loading_tip_4">Hemat baterai senter. Pakai mode LEBAR untuk eksplorasi dan FOKUS untuk lorong jauh.</string>
+    <string name="loading_ready">SEKTOR SIAP</string>
 
     <string name="hud_objective">TUJUAN</string>
     <string name="hud_mission_format">MISI %1$d/12</string>

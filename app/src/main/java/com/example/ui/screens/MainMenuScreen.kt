@@ -223,23 +223,35 @@ fun MainMenuScreen(
         animationSpec = infiniteRepeatable(tween(720, easing = LinearEasing), RepeatMode.Reverse),
         label = "rec_blink",
     )
+    val sweepFrac by pulse.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(4600, easing = LinearEasing), RepeatMode.Restart),
+        label = "cam_sweep",
+    )
+    val accentGlow by pulse.animateFloat(
+        initialValue = 0.50f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "accent_glow",
+    )
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.horizontalGradient(
-                    0.0f to VoidObsidian.copy(alpha = 0.94f),
-                    0.38f to VoidObsidian.copy(alpha = 0.78f),
-                    0.62f to VoidObsidian.copy(alpha = 0.16f),
+                    0.0f to VoidObsidian.copy(alpha = 0.90f),
+                    0.34f to VoidObsidian.copy(alpha = 0.68f),
+                    0.56f to VoidObsidian.copy(alpha = 0.08f),
                     1.0f to Color.Transparent,
                 ),
             )
             .drawBehind {
                 // Subtle tactical cryo grid lines behind left menu column
                 val step = 36.dp.toPx()
-                val gridColor = CryoCyan.copy(alpha = 0.032f)
-                val maxW = size.width * 0.44f
+                val gridColor = CryoCyan.copy(alpha = 0.036f)
+                val maxW = size.width * 0.42f
                 var x = step
                 while (x < maxW) {
                     drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), 1f)
@@ -250,17 +262,35 @@ fun MainMenuScreen(
                     drawLine(gridColor, Offset(0f, y), Offset(maxW, y), 1f)
                     y += step
                 }
-                // Right-side bodycam center-horizon ticks
+                // Delicate top & bottom cinema edge vignette
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0.0f to VoidObsidian.copy(alpha = 0.42f),
+                        0.16f to Color.Transparent,
+                        0.82f to Color.Transparent,
+                        1.0f to VoidObsidian.copy(alpha = 0.52f),
+                    ),
+                )
+                // Animated bodycam sweep beam across live 3D lobby
+                val sy = size.height * sweepFrac
+                drawLine(
+                    color = CryoCyan.copy(alpha = 0.12f),
+                    start = Offset(size.width * 0.42f, sy),
+                    end = Offset(size.width, sy),
+                    strokeWidth = 1.6.dp.toPx(),
+                )
+                // Right-side bodycam center-horizon reticle ticks
                 val rx = size.width * 0.72f
-                val cy = size.height * 0.50f
-                val tickCol = CryoCyan.copy(alpha = 0.18f)
-                drawLine(tickCol, Offset(rx - 22.dp.toPx(), cy), Offset(rx - 8.dp.toPx(), cy), 1.5f)
-                drawLine(tickCol, Offset(rx + 8.dp.toPx(), cy), Offset(rx + 22.dp.toPx(), cy), 1.5f)
-                drawLine(tickCol, Offset(rx, cy - 16.dp.toPx()), Offset(rx, cy - 6.dp.toPx()), 1.5f)
-                drawLine(tickCol, Offset(rx, cy + 6.dp.toPx()), Offset(rx, cy + 16.dp.toPx()), 1.5f)
+                val cy = size.height * 0.48f
+                val tickCol = CryoCyan.copy(alpha = 0.24f)
+                drawLine(tickCol, Offset(rx - 28.dp.toPx(), cy), Offset(rx - 10.dp.toPx(), cy), 1.6f)
+                drawLine(tickCol, Offset(rx + 10.dp.toPx(), cy), Offset(rx + 28.dp.toPx(), cy), 1.6f)
+                drawLine(tickCol, Offset(rx, cy - 20.dp.toPx()), Offset(rx, cy - 7.dp.toPx()), 1.6f)
+                drawLine(tickCol, Offset(rx, cy + 7.dp.toPx()), Offset(rx, cy + 20.dp.toPx()), 1.6f)
+                drawCircle(CryoCyan.copy(alpha = 0.14f), radius = 3.dp.toPx(), center = Offset(rx, cy))
             }
             .horrorCornerBrackets(
-                color = CryoCyan.copy(alpha = 0.32f),
+                color = CryoCyan.copy(alpha = 0.36f),
                 length = 22.dp,
                 strokeWidth = 1.6.dp,
                 inset = 10.dp,
@@ -366,23 +396,49 @@ fun MainMenuScreen(
                     }
                 }
                 Spacer(Modifier.height(7.dp))
-                Surface(
-                    shape = tacticalShape(5.dp),
-                    color = EmergencyCrimson.copy(alpha = 0.14f),
-                    border = BorderStroke(0.8.dp, EmergencyCrimson.copy(alpha = 0.55f)),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.game_tagline),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.6.sp,
-                        ),
-                        color = TungstenAmber,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                    )
+                    Surface(
+                        shape = tacticalShape(5.dp),
+                        color = EmergencyCrimson.copy(alpha = 0.18f),
+                        border = BorderStroke(0.9.dp, EmergencyCrimson.copy(alpha = 0.62f)),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.game_tagline),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 2.4.sp,
+                            ),
+                            color = TungstenAmber,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .alpha(recAlpha)
+                                .background(EmergencyCrimson),
+                        )
+                        Text(
+                            text = stringResource(R.string.menu_status_quarantine),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 8.5.sp,
+                                letterSpacing = 0.8.sp,
+                            ),
+                            color = CryoCyan.copy(alpha = 0.88f),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
 
@@ -400,6 +456,7 @@ fun MainMenuScreen(
                             formatRunTime(latestSave.elapsedSeconds),
                         ),
                         icon = Icons.Default.Restore,
+                        glowAlpha = accentGlow,
                         onClick = onContinue,
                         testTag = "menu_continue_button",
                     )
@@ -414,8 +471,9 @@ fun MainMenuScreen(
                 } else {
                     MenuPrimaryButton(
                         label = stringResource(R.string.menu_play),
-                        subtitle = "RSU ST. JUDE • BANGSAL IV",
+                        subtitle = stringResource(R.string.menu_dossier_hint),
                         icon = Icons.Default.PlayArrow,
+                        glowAlpha = accentGlow,
                         onClick = onPlay,
                         testTag = "menu_play_button",
                     )
@@ -557,34 +615,92 @@ fun MainMenuScreen(
             }
         }
 
-        // Bottom-right Dossier Signature Watermark
+        // Bottom-right Compact Dossier Status Card + Creator Watermark
         Column(
             horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.align(Alignment.BottomEnd),
         ) {
-            Text(
-                text = "CAM-04 • SECTOR IV • LIVE FEED",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 8.5.sp,
-                    letterSpacing = 1.6.sp,
-                ),
-                color = CryoCyan.copy(alpha = 0.65f),
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "${stringResource(R.string.developer_by_label)} ${stringResource(R.string.developer_name)}",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = ChakraPetchFontFamily,
-                    letterSpacing = 3.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = ClinicalBone.copy(alpha = 0.88f),
-            )
-            Text(
-                text = stringResource(R.string.game_platform_note),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                color = MutedAsh.copy(alpha = 0.72f),
-            )
+            Surface(
+                shape = tacticalShape(8.dp),
+                color = VoidObsidian.copy(alpha = 0.72f),
+                border = BorderStroke(0.9.dp, CryoCyan.copy(alpha = 0.34f)),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(if (latestSave != null) TungstenAmber else CryoCyan),
+                        )
+                        Text(
+                            text = if (latestSave != null) {
+                                stringResource(R.string.menu_dossier_label)
+                            } else {
+                                stringResource(R.string.menu_dossier_empty)
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 8.5.sp,
+                                letterSpacing = 1.6.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = if (latestSave != null) TungstenAmber else CryoCyan,
+                        )
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (latestSave != null) {
+                            stringResource(
+                                R.string.menu_save_summary_format,
+                                latestSave.missionIndex,
+                                latestSave.areaName,
+                                formatRunTime(latestSave.elapsedSeconds),
+                            )
+                        } else {
+                            stringResource(R.string.menu_audio_tip)
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 10.sp,
+                        ),
+                        color = ClinicalBone.copy(alpha = 0.88f),
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "CAM-04 • SECTOR IV • LIVE FEED",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 8.5.sp,
+                        letterSpacing = 1.6.sp,
+                    ),
+                    color = CryoCyan.copy(alpha = 0.72f),
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "${stringResource(R.string.developer_by_label)} ${stringResource(R.string.developer_name)}",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = ChakraPetchFontFamily,
+                        letterSpacing = 3.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = ClinicalBone.copy(alpha = 0.90f),
+                )
+                Text(
+                    text = stringResource(R.string.game_platform_note),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    color = MutedAsh.copy(alpha = 0.78f),
+                )
+            }
         }
     }
 }
@@ -594,6 +710,7 @@ private fun MenuPrimaryButton(
     label: String,
     subtitle: String?,
     icon: ImageVector,
+    glowAlpha: Float,
     onClick: () -> Unit,
     testTag: String,
 ) {
@@ -623,12 +740,18 @@ private fun MenuPrimaryButton(
                     ),
                 )
                 .drawBehind {
-                    // Phosphor cyan highlight notch along top-left
+                    // Pulsing phosphor cyan highlight notch along top-left
                     drawLine(
-                        color = CryoCyan.copy(alpha = 0.85f),
+                        color = CryoCyan.copy(alpha = 0.90f * glowAlpha),
                         start = Offset(14.dp.toPx(), 1.dp.toPx()),
-                        end = Offset(size.width * 0.36f, 1.dp.toPx()),
-                        strokeWidth = 2.dp.toPx(),
+                        end = Offset(size.width * 0.42f, 1.dp.toPx()),
+                        strokeWidth = 2.4.dp.toPx(),
+                    )
+                    drawLine(
+                        color = TungstenAmber.copy(alpha = 0.45f * glowAlpha),
+                        start = Offset(size.width * 0.72f, size.height - 1.dp.toPx()),
+                        end = Offset(size.width - 14.dp.toPx(), size.height - 1.dp.toPx()),
+                        strokeWidth = 1.6.dp.toPx(),
                     )
                 }
                 .padding(horizontal = 14.dp, vertical = 10.dp),

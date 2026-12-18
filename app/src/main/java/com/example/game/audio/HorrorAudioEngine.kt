@@ -90,13 +90,35 @@ class HorrorAudioEngine(context: Context? = null) {
     private var trailerVoDone = false
     private var lastMixUpdateNs = 0L
 
-    // SoundPool layered horror SFX
+    // SoundPool layered horror & real foley SFX (Kenney CC0 + custom jumpscares)
     private var soundPool: SoundPool? = null
     private val loadedSamples = HashSet<Int>()
     private val jumpscareIds = IntArray(3)
+    private val stepTileIds = IntArray(3)
+    private val stepConcreteIds = IntArray(3)
+    private val stepWetIds = IntArray(2)
+    private val stepMetalIds = IntArray(2)
+    private val doorOpenIds = IntArray(2)
+    private var doorCreakId = 0
+    private var doorSlamId = 0
+    private var doorLockedId = 0
+    private var doorUnlockId = 0
+    private var flashlightId = 0
+    private var tapeClickId = 0
+    private var paperId = 0
+    private var pickupId = 0
+    private var keypadBeepId = 0
+    private var keypadErrorId = 0
+    private var keypadOkId = 0
+    private var clangId = 0
+    private var hurtId = 0
+    private var generatorStartId = 0
+    private var monsterStepId = 0
     private var stingerId = 0
     private var whisperId = 0
     private var lastJumpscareIdx = -1
+    private var lastStepIdx = -1
+    private var lastDoorIdx = -1
 
     fun updateVolumes(master: Float, music: Float, sfx: Float) {
         masterVol = master.coerceIn(0f, 1f)
@@ -171,39 +193,114 @@ class HorrorAudioEngine(context: Context? = null) {
             }
         }
 
-        // Trigger cinema-grade SoundPool samples for jumpscares, stingers & whispers
+        // Trigger real CC0 SoundPool samples with stereo panning & natural pitch variation
         val fxVol = (sfxVol * masterVol).coerceIn(0f, 1f)
         val lSp = ((1f - max(0f, pan)) * gain * fxVol).coerceIn(0f, 1f)
         val rSp = ((1f + min(0f, pan)) * gain * fxVol).coerceIn(0f, 1f)
+
+        fun playSample(id: Int, volMul: Float = 1f, minRate: Float = 0.94f, maxRate: Float = 1.06f, priority: Int = 1, minVol: Float = 0f): Boolean {
+            if (!isSampleReady(id)) return false
+            val rate = minRate + sfxRng.nextFloat() * (maxRate - minRate)
+            val lv = max(minVol, (lSp * volMul).coerceIn(0f, 1f))
+            val rv = max(minVol, (rSp * volMul).coerceIn(0f, 1f))
+            return try {
+                soundPool?.play(id, lv, rv, priority, 0, rate)
+                true
+            } catch (_: Throwable) {
+                false
+            }
+        }
+
+        fun pickVariant(ids: IntArray, lastRef: Int, updateLast: (Int) -> Unit): Int {
+            val ready = synchronized(mediaLock) {
+                ids.indices.mapNotNull { idx ->
+                    val id = ids[idx]
+                    if (id != 0 && loadedSamples.contains(id)) idx to id else null
+                }
+            }
+            if (ready.isEmpty()) return 0
+            val filtered = if (ready.size > 1) ready.filter { it.first != lastRef } else ready
+            val chosen = filtered[sfxRng.nextInt(filtered.size)]
+            updateLast(chosen.first)
+            return chosen.second
+        }
+
         when (event) {
             SoundEvent.JUMPSCARE -> {
                 duckUntilNs = System.nanoTime() + 1_850_000_000L
                 val picked = pickJumpscareSample()
-                if (picked != 0) {
-                    val rate = 0.94f + sfxRng.nextFloat() * 0.14f
-                    try {
-                        soundPool?.play(picked, max(0.35f, lSp), max(0.35f, rSp), 3, 0, rate)
-                    } catch (_: Throwable) {}
-                }
+                if (picked != 0) playSample(picked, 1f, 0.94f, 1.08f, priority = 3, minVol = 0.35f)
             }
             SoundEvent.STINGER -> {
                 duckUntilNs = System.nanoTime() + 900_000_000L
-                if (isSampleReady(stingerId)) {
-                    val rate = 0.92f + sfxRng.nextFloat() * 0.18f
-                    try {
-                        soundPool?.play(stingerId, lSp, rSp, 2, 0, rate)
-                    } catch (_: Throwable) {}
-                    return
-                }
+                if (playSample(stingerId, 1f, 0.92f, 1.10f, priority = 2)) return
             }
             SoundEvent.WHISPER -> {
-                if (isSampleReady(whisperId)) {
-                    val rate = 0.88f + sfxRng.nextFloat() * 0.22f
-                    try {
-                        soundPool?.play(whisperId, lSp * 0.95f, rSp * 0.95f, 1, 0, rate)
-                    } catch (_: Throwable) {}
-                    return
-                }
+                if (playSample(whisperId, 0.95f, 0.88f, 1.10f, priority = 1)) return
+            }
+            SoundEvent.FOOTSTEP_TILE -> {
+                val id = pickVariant(stepTileIds, lastStepIdx) { lastStepIdx = it }
+                if (id != 0 && playSample(id, 0.92f, 0.91f, 1.09f)) return
+            }
+            SoundEvent.FOOTSTEP_CONCRETE -> {
+                val id = pickVariant(stepConcreteIds, lastStepIdx) { lastStepIdx = it }
+                if (id != 0 && playSample(id, 0.98f, 0.90f, 1.06f)) return
+            }
+            SoundEvent.FOOTSTEP_WET -> {
+                val id = pickVariant(stepWetIds, lastStepIdx) { lastStepIdx = it }
+                if (id != 0 && playSample(id, 0.95f, 0.92f, 1.12f)) return
+            }
+            SoundEvent.FOOTSTEP_METAL -> {
+                val id = pickVariant(stepMetalIds, lastStepIdx) { lastStepIdx = it }
+                if (id != 0 && playSample(id, 0.78f, 0.94f, 1.10f)) return
+            }
+            SoundEvent.MONSTER_STEP -> {
+                if (playSample(monsterStepId, 1.15f, 0.82f, 0.96f, priority = 2)) return
+            }
+            SoundEvent.DOOR_CREAK -> {
+                val openId = pickVariant(doorOpenIds, lastDoorIdx) { lastDoorIdx = it }
+                val playedOpen = openId != 0 && playSample(openId, 1.0f, 0.88f, 1.04f, priority = 2)
+                val playedCreak = sfxRng.nextFloat() < 0.72f && playSample(doorCreakId, 0.62f, 0.86f, 1.05f, priority = 1)
+                if (playedOpen || playedCreak) return
+            }
+            SoundEvent.SLAM -> {
+                if (playSample(doorSlamId, 1.15f, 0.85f, 1.02f, priority = 2)) return
+            }
+            SoundEvent.DOOR_LOCKED -> {
+                if (playSample(doorLockedId, 1.0f, 0.92f, 1.08f, priority = 2)) return
+            }
+            SoundEvent.DOOR_UNLOCK -> {
+                if (playSample(doorUnlockId, 1.0f, 0.95f, 1.06f, priority = 2)) return
+            }
+            SoundEvent.FLASHLIGHT_CLICK -> {
+                if (playSample(flashlightId, 0.95f, 0.96f, 1.05f, priority = 2)) return
+            }
+            SoundEvent.TAPE_CLICK -> {
+                if (playSample(tapeClickId, 0.90f, 0.95f, 1.05f, priority = 1)) return
+            }
+            SoundEvent.PAPER -> {
+                if (playSample(paperId, 1.0f, 0.92f, 1.08f, priority = 1)) return
+            }
+            SoundEvent.PICKUP -> {
+                if (playSample(pickupId, 1.0f, 0.94f, 1.08f, priority = 2)) return
+            }
+            SoundEvent.KEYPAD_BEEP -> {
+                if (playSample(keypadBeepId, 0.82f, 0.96f, 1.06f, priority = 1)) return
+            }
+            SoundEvent.KEYPAD_ERROR -> {
+                if (playSample(keypadErrorId, 0.95f, 0.96f, 1.02f, priority = 2)) return
+            }
+            SoundEvent.KEYPAD_OK -> {
+                if (playSample(keypadOkId, 0.95f, 0.98f, 1.04f, priority = 2)) return
+            }
+            SoundEvent.CLANG -> {
+                if (playSample(clangId, 1.05f, 0.86f, 1.06f, priority = 2)) return
+            }
+            SoundEvent.HURT -> {
+                if (playSample(hurtId, 1.1f, 0.88f, 1.02f, priority = 3)) return
+            }
+            SoundEvent.GENERATOR_START -> {
+                if (playSample(generatorStartId, 1.0f, 0.88f, 0.96f, priority = 2)) return
             }
             else -> Unit
         }
@@ -284,13 +381,19 @@ class HorrorAudioEngine(context: Context? = null) {
                         .build()
 
                     fun createTrack(resId: Int, looping: Boolean): MediaPlayer? {
+                        val mp = MediaPlayer()
                         return try {
-                            MediaPlayer.create(ctx, resId)?.apply {
-                                setAudioAttributes(attrs)
-                                isLooping = looping
-                                setVolume(0f, 0f)
+                            mp.setAudioAttributes(attrs)
+                            mp.setOnErrorListener { _, _, _ -> true }
+                            ctx.resources.openRawResourceFd(resId).use { afd ->
+                                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
                             }
+                            mp.isLooping = looping
+                            mp.setVolume(0f, 0f)
+                            mp.prepare()
+                            mp
                         } catch (_: Throwable) {
+                            try { mp.release() } catch (_: Throwable) {}
                             null
                         }
                     }
@@ -311,7 +414,7 @@ class HorrorAudioEngine(context: Context? = null) {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
                     val sp = SoundPool.Builder()
-                        .setMaxStreams(6)
+                        .setMaxStreams(12)
                         .setAudioAttributes(sfxAttrs)
                         .build()
                     sp.setOnLoadCompleteListener { _, sampleId, status ->
@@ -324,6 +427,36 @@ class HorrorAudioEngine(context: Context? = null) {
                     jumpscareIds[2] = sp.load(ctx, R.raw.sfx_jumpscare_3, 1)
                     stingerId = sp.load(ctx, R.raw.sfx_stinger, 1)
                     whisperId = sp.load(ctx, R.raw.sfx_whisper, 1)
+
+                    stepTileIds[0] = sp.load(ctx, R.raw.sfx_step_tile_1, 1)
+                    stepTileIds[1] = sp.load(ctx, R.raw.sfx_step_tile_2, 1)
+                    stepTileIds[2] = sp.load(ctx, R.raw.sfx_step_tile_3, 1)
+                    stepConcreteIds[0] = sp.load(ctx, R.raw.sfx_step_concrete_1, 1)
+                    stepConcreteIds[1] = sp.load(ctx, R.raw.sfx_step_concrete_2, 1)
+                    stepConcreteIds[2] = sp.load(ctx, R.raw.sfx_step_concrete_3, 1)
+                    stepWetIds[0] = sp.load(ctx, R.raw.sfx_step_wet_1, 1)
+                    stepWetIds[1] = sp.load(ctx, R.raw.sfx_step_wet_2, 1)
+                    stepMetalIds[0] = sp.load(ctx, R.raw.sfx_step_metal_1, 1)
+                    stepMetalIds[1] = sp.load(ctx, R.raw.sfx_step_metal_2, 1)
+                    monsterStepId = sp.load(ctx, R.raw.sfx_monster_step, 1)
+
+                    doorOpenIds[0] = sp.load(ctx, R.raw.sfx_door_open_1, 1)
+                    doorOpenIds[1] = sp.load(ctx, R.raw.sfx_door_open_2, 1)
+                    doorCreakId = sp.load(ctx, R.raw.sfx_door_creak, 1)
+                    doorSlamId = sp.load(ctx, R.raw.sfx_door_slam, 1)
+                    doorLockedId = sp.load(ctx, R.raw.sfx_door_locked, 1)
+                    doorUnlockId = sp.load(ctx, R.raw.sfx_door_unlock, 1)
+
+                    flashlightId = sp.load(ctx, R.raw.sfx_flashlight, 1)
+                    tapeClickId = sp.load(ctx, R.raw.sfx_tape_click, 1)
+                    paperId = sp.load(ctx, R.raw.sfx_paper, 1)
+                    pickupId = sp.load(ctx, R.raw.sfx_pickup, 1)
+                    keypadBeepId = sp.load(ctx, R.raw.sfx_keypad_beep, 1)
+                    keypadErrorId = sp.load(ctx, R.raw.sfx_keypad_error, 1)
+                    keypadOkId = sp.load(ctx, R.raw.sfx_keypad_ok, 1)
+                    clangId = sp.load(ctx, R.raw.sfx_clang, 1)
+                    hurtId = sp.load(ctx, R.raw.sfx_hurt, 1)
+                    generatorStartId = sp.load(ctx, R.raw.sfx_generator_start, 1)
                     soundPool = sp
 
                     lastMixUpdateNs = System.nanoTime()

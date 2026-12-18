@@ -315,37 +315,37 @@ class HospitalMap {
     }
 
     private fun buildPickups() {
-        // Essential mission items
-        pickups += PickupState("pk_flashlight", ItemIds.FLASHLIGHT, PickupKind.FLASHLIGHT, "Senter Taktis", wx(3.6f), 0.78f, wz(1.8f))
-        pickups += PickupState("pk_nurse_key", ItemIds.NURSE_KEY, PickupKind.KEY, "Kunci Pos Perawat", wx(2.85f), 0.92f, wz(11.15f))
-        pickups += PickupState("pk_doc_p01", ItemIds.DOC_PATIENT_01, PickupKind.DOCUMENT, "Laporan Pasien #01", wx(14.0f), 0.92f, wz(2.6f))
+        // Essential mission items — exact surface heights: floor=0.0, nightstand=0.72, desk=0.82, crate=0.88, labBench=0.90, shelf=0.9225, opTable=0.96, barrel=0.98
+        pickups += PickupState("pk_flashlight", ItemIds.FLASHLIGHT, PickupKind.FLASHLIGHT, "Senter Taktis", wx(3.6f) + 0.14f, 0.72f, wz(1.8f) + 0.08f)
+        pickups += PickupState("pk_nurse_key", ItemIds.NURSE_KEY, PickupKind.KEY, "Kunci Pos Perawat", wx(2.85f), 0.82f, wz(11.15f))
+        pickups += PickupState("pk_doc_p01", ItemIds.DOC_PATIENT_01, PickupKind.DOCUMENT, "Laporan Pasien #01", wx(14.0f) + 0.16f, 0.82f, wz(2.6f) + 0.14f)
         pickups += PickupState("pk_lab_card", ItemIds.LAB_KEYCARD, PickupKind.KEYCARD, "Kartu Akses Lab", wx(25.8f), 0.96f, wz(2.55f))
-        pickups += PickupState("pk_doc_lab", ItemIds.DOC_LAB_NOTES, PickupKind.DOCUMENT, "Lembar Sintesis Reagen", wx(18.8f), 0.95f, wz(10.6f))
-        pickups += PickupState("pk_doc_zero", ItemIds.DOC_SUBJECT_ZERO, PickupKind.DOCUMENT, "Berkas Proyek Lazarus", wx(25.3f), 0.92f, wz(10.1f))
-        pickups += PickupState("pk_base_key", ItemIds.BASEMENT_KEY, PickupKind.KEY, "Kunci Bawah Tanah", wx(26.1f), 0.92f, wz(10.1f))
-        pickups += PickupState("pk_blackbox", ItemIds.BLACKBOX_DRIVE, PickupKind.DRIVE, "Drive Blackbox Lazarus", wx(22.2f), 0.96f, wz(16.65f))
+        pickups += PickupState("pk_doc_lab", ItemIds.DOC_LAB_NOTES, PickupKind.DOCUMENT, "Lembar Sintesis Reagen", wx(18.8f), 0.90f, wz(10.6f) + 0.12f)
+        pickups += PickupState("pk_doc_zero", ItemIds.DOC_SUBJECT_ZERO, PickupKind.DOCUMENT, "Berkas Proyek Lazarus", wx(25.3f), 0.82f, wz(10.1f) + 0.12f)
+        pickups += PickupState("pk_base_key", ItemIds.BASEMENT_KEY, PickupKind.KEY, "Kunci Bawah Tanah", wx(26.1f), 0.82f, wz(10.1f) + 0.12f)
+        pickups += PickupState("pk_blackbox", ItemIds.BLACKBOX_DRIVE, PickupKind.DRIVE, "Drive Blackbox Lazarus", wx(22.2f), 0.88f, wz(16.65f))
 
         // Lore notes & audio tapes
-        pickups += PickupState("pk_doc_101", ItemIds.DOC_NURSE_LOG, PickupKind.DOCUMENT, "Catatan Kamar 101", wx(7.7f), 0.78f, wz(2.2f))
-        pickups += PickupState("pk_doc_base", ItemIds.DOC_BASEMENT_MEMO, PickupKind.DOCUMENT, "Perintah Evakuasi 09", wx(18.4f), 0.92f, wz(16.65f))
-        pickups += PickupState("pk_tape_01", ItemIds.TAPE_01, PickupKind.TAPE, "Kaset 01 — Malam Triase", wx(22.1f), 0.78f, wz(4.3f))
-        pickups += PickupState("pk_tape_02", ItemIds.TAPE_02, PickupKind.TAPE, "Kaset 02 — Catatan Operasi", wx(24.7f), 0.78f, wz(1.6f))
-        pickups += PickupState("pk_tape_03", ItemIds.TAPE_03, PickupKind.TAPE, "Kaset 03 — Kunci Gudang", wx(9.8f), 1.05f, wz(9.7f))
-        pickups += PickupState("pk_tape_04", ItemIds.TAPE_04, PickupKind.TAPE, "Kaset 04 — Tingkat Bawah", wx(26.6f), 1.0f, wz(16.7f))
+        pickups += PickupState("pk_doc_101", ItemIds.DOC_NURSE_LOG, PickupKind.DOCUMENT, "Catatan Kamar 101", wx(7.7f), 0.72f, wz(2.2f))
+        pickups += PickupState("pk_doc_base", ItemIds.DOC_BASEMENT_MEMO, PickupKind.DOCUMENT, "Perintah Evakuasi 09", wx(18.4f), 0.88f, wz(16.65f))
+        pickups += PickupState("pk_tape_01", ItemIds.TAPE_01, PickupKind.TAPE, "Kaset 01 — Malam Triase", wx(22.1f), 0.72f, wz(4.3f))
+        pickups += PickupState("pk_tape_02", ItemIds.TAPE_02, PickupKind.TAPE, "Kaset 02 — Catatan Operasi", wx(24.7f), 0.72f, wz(1.6f))
+        pickups += PickupState("pk_tape_03", ItemIds.TAPE_03, PickupKind.TAPE, "Kaset 03 — Kunci Gudang", wx(9.5f), 0.9225f, wz(9.7f))
+        pickups += PickupState("pk_tape_04", ItemIds.TAPE_04, PickupKind.TAPE, "Kaset 04 — Tingkat Bawah", wx(26.6f), 0.98f, wz(16.7f))
 
         // Batteries & medkits placed across the hospital
-        pickups += PickupState("pk_bat_101", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(6.8f), 0.2f, wz(3.9f))
-        pickups += PickupState("pk_bat_nurse", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(12.2f), 0.2f, wz(3.6f))
-        pickups += PickupState("pk_bat_er", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(18.6f), 0.2f, wz(1.7f))
-        pickups += PickupState("pk_bat_stor", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(12.2f), 1.05f, wz(13.5f))
-        pickups += PickupState("pk_bat_gen", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(6.7f), 1.0f, wz(19.2f))
-        pickups += PickupState("pk_bat_lab", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(20.6f), 0.95f, wz(13.9f))
-        pickups += PickupState("pk_bat_base", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(19.1f), 1.0f, wz(19.3f))
+        pickups += PickupState("pk_bat_101", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(6.8f), 0.0f, wz(3.9f))
+        pickups += PickupState("pk_bat_nurse", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(12.2f), 0.0f, wz(3.6f))
+        pickups += PickupState("pk_bat_er", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(18.6f), 0.0f, wz(1.7f))
+        pickups += PickupState("pk_bat_stor", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(12.2f), 0.9225f, wz(13.5f))
+        pickups += PickupState("pk_bat_gen", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(6.7f), 0.98f, wz(19.2f))
+        pickups += PickupState("pk_bat_lab", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(20.6f), 0.90f, wz(13.9f))
+        pickups += PickupState("pk_bat_base", ItemIds.BATTERY, PickupKind.BATTERY, "Baterai Litium", wx(19.1f), 0.98f, wz(19.3f))
 
-        pickups += PickupState("pk_med_nurse", ItemIds.MEDKIT, PickupKind.MEDKIT, "Kotak P3K", wx(15.2f), 0.22f, wz(3.8f))
-        pickups += PickupState("pk_med_or", ItemIds.MEDKIT, PickupKind.MEDKIT, "Kotak P3K", wx(27.2f), 0.78f, wz(1.7f))
-        pickups += PickupState("pk_med_stor", ItemIds.MEDKIT, PickupKind.MEDKIT, "Kotak P3K", wx(11.9f), 0.94f, wz(11.4f))
-        pickups += PickupState("pk_med_base", ItemIds.MEDKIT, PickupKind.MEDKIT, "Kotak P3K", wx(22.4f), 1.05f, wz(19.3f))
+        pickups += PickupState("pk_med_nurse", ItemIds.MEDKIT, PickupKind.MEDKIT, "Kotak P3K", wx(15.2f), 0.0f, wz(3.8f))
+        pickups += PickupState("pk_med_or", ItemIds.MEDKIT, PickupKind.MEDKIT, "Kotak P3K", wx(27.2f) + 0.14f, 0.72f, wz(1.7f) + 0.08f)
+        pickups += PickupState("pk_med_stor", ItemIds.MEDKIT, PickupKind.MEDKIT, "Kotak P3K", wx(11.9f), 0.88f, wz(11.4f))
+        pickups += PickupState("pk_med_base", ItemIds.MEDKIT, PickupKind.MEDKIT, "Kotak P3K", wx(22.4f), 0.9225f, wz(19.3f))
     }
 
     private fun buildDecals() {

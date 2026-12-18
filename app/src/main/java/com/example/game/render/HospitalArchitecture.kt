@@ -268,16 +268,16 @@ object HospitalArchitecture {
             )
         }
 
-        // --- Wall-mounted crooked hospital picture / chart frames ---
+        // --- Wall-mounted crooked hospital picture / chart frames (mounted flush against walls) ---
         models["picture_frame"]?.let { frame ->
             val frames = listOf(
-                Triple(4.8f, 9.08f, 0f) to 0.04f,
-                Triple(1.08f, 11.4f, halfPi) to -0.09f,
-                Triple(7.8f, 1.08f, 0f) to 0.07f,
-                Triple(14.0f, 1.08f, 0f) to -0.03f,
-                Triple(10.0f, 6.08f, 0f) to 0.14f,
-                Triple(18.0f, 6.08f, 0f) to -0.11f,
-                Triple(22.2f, 6.08f, 0f) to 0.08f,
+                Triple(4.8f, 9.028f, 0f) to 0.04f,
+                Triple(1.028f, 11.4f, halfPi) to -0.09f,
+                Triple(7.8f, 1.028f, 0f) to 0.07f,
+                Triple(14.0f, 1.028f, 0f) to -0.03f,
+                Triple(10.0f, 6.028f, 0f) to 0.14f,
+                Triple(18.0f, 6.028f, 0f) to -0.11f,
+                Triple(22.2f, 6.028f, 0f) to 0.08f,
             )
             for ((pos, tilt) in frames) {
                 frame.appendFitHeight(
