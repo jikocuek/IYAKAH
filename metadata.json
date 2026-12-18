@@ -1,6 +1,6 @@
 {
   "name": "Horror Escape 3D",
-  "description": "Game survival horor 3D orang pertama berlatar rumah sakit terbengkalai dengan tampilan landskap, bahasa Indonesia penuh, senter dinamis, AI monster, teka-teki, audio spasial, dan 3 akhir cerita. Dikembangkan oleh zychocuwek.",
+  "description": "Game survival horor 3D orang pertama berlatar rumah sakit terbengkalai dengan tampilan landskap, bahasa Indonesia penuh, senter dinamis, AI monster, teka-teki, audio spasial, dan 3 akhir cerita. Dikembangkan oleh jiko.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -235,7 +235,7 @@ fun EndingScreen(
                 )
             }
 
-            // Right: 2x2 stats panel, zychocuwek signature, stacked actions
+            // Right: 2x2 stats panel, jiko signature, stacked actions
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

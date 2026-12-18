@@ -79,7 +79,7 @@ fun ControlsOverlay(onClose: () -> Unit) {
 
     OverlayBackdrop(onDismiss = onClose) {
         Surface(
-            shape = RoundedCornerShape(4.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier
@@ -122,7 +122,7 @@ fun ControlsOverlay(onClose: () -> Unit) {
 @Composable
 private fun ControlGuideCard(item: ControlGuideItem, modifier: Modifier = Modifier) {
     Surface(
-        shape = RoundedCornerShape(3.dp),
+        shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
         modifier = modifier,
@@ -158,7 +158,7 @@ private fun ControlGuideCard(item: ControlGuideItem, modifier: Modifier = Modifi
 fun CreditsOverlay(onClose: () -> Unit) {
     OverlayBackdrop(onDismiss = onClose) {
         Surface(
-            shape = RoundedCornerShape(4.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier
@@ -176,9 +176,9 @@ fun CreditsOverlay(onClose: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 ) {
-                    // Left spotlight card for zychocuwek
+                    // Left spotlight card for jiko
                     Surface(
-                        shape = RoundedCornerShape(3.dp),
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)),
                         modifier = Modifier
                             .weight(0.82f)
@@ -281,7 +281,7 @@ fun DocumentOverlay(
 ) {
     OverlayBackdrop(onDismiss = onClose) {
         Surface(
-            shape = RoundedCornerShape(4.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
             modifier = Modifier
@@ -308,7 +308,7 @@ fun DocumentOverlay(
                                 modifier = Modifier
                                     .weight(0.82f)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(3.dp)),
+                                    .clip(RoundedCornerShape(10.dp)),
                             )
                             Column(
                                 modifier = Modifier
@@ -338,7 +338,7 @@ fun DocumentOverlay(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(150.dp)
-                                        .clip(RoundedCornerShape(3.dp)),
+                                        .clip(RoundedCornerShape(10.dp)),
                                 )
                             }
                             Text(
@@ -353,7 +353,7 @@ fun DocumentOverlay(
                 Spacer(Modifier.height(10.dp))
                 Button(
                     onClick = onClose,
-                    shape = RoundedCornerShape(3.dp),
+                    shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = VoidObsidian),
                     modifier = Modifier
                         .fillMaxWidth()

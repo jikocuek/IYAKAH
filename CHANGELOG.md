@@ -1,7 +1,7 @@
 # CHANGELOG
 
 ## v1.1.0 — 2026-12-18
-- **Developer Branding (`zychocuwek`):** Added skippable studio intro splash, main menu credit & watermark, trailer tag, pause signature, credits spotlight card, and ending screen footer.
+- **Developer Branding (`jiko`):** Added skippable studio intro splash, main menu credit & watermark, trailer tag, pause signature, credits spotlight card, and ending screen footer.
 - **Full Indonesian Localization:** Translated all UI strings, HUD labels, 12 missions, 13 sectors, items, 5 documents, 4 audio tapes, doors, hiding lockers, pickups, puzzles, prompts, subtitles, toasts, and accessibility descriptions into Indonesian.
 - **Landscape-First Redesign:** Locked orientation to `sensorLandscape` with full immersive system bars and rebuilt the main menu, HUD, inventory, floorplan map, puzzles, pause menu, settings, controls guide, credits, documents, game over, and ending screens with zero-overlap widescreen 2-pane layouts.
 - **Gameplay & Polish:** Added 180° quick-turn, contextual quick-use P3K/Baterai chips, top-center mini-compass with objective bearing & distance, stealth visibility indicator with 3-bar noise gauge, directional monster threat edge glow, active audio tape mini-player with stop control, auto-save pulse indicator, dynamic FOV, dedicated Controls Guide overlay, and settings toggles for mini-compass & film grain.

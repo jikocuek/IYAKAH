@@ -273,7 +273,7 @@ private fun HorrorEscapeApp(
             ActiveOverlay.NONE -> Unit
         }
 
-        // Skippable zychocuwek studio intro splash over live 3D lobby
+        // Skippable jiko studio intro splash over live 3D lobby
         if (showStudioIntro) {
             StudioIntroOverlay(onFinished = viewModel::dismissStudioIntro)
         }

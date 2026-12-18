@@ -207,7 +207,7 @@ jobs:
               keytool -genkeypair -noprompt -keystore debug.keystore \
                 -storepass android -alias androiddebugkey -keypass android \
                 -keyalg RSA -keysize 2048 -validity 10000 \
-                -dname "CN=Android Debug,O=zychocuwek,C=ID"
+                -dname "CN=Android Debug,O=jiko,C=ID"
               echo "Generated ephemeral debug.keystore"
             fi
           fi
@@ -291,7 +291,7 @@ jobs:
           {
             echo "## Horror Escape 3D — Universal APK Build"
             echo ""
-            echo "- **Developer:** \`zychocuwek\`"
+            echo "- **Developer:** \`jiko\`"
             echo "- **Versi:** \`v${VERSION_NAME}\` (versionCode \`${VERSION_CODE}\`)"
             echo "- **Format:** Universal APK (tanpa ABI/density split)"
             echo ""
@@ -459,5 +459,5 @@ jobs:
           else
             gh release create "${TAG_NAME}" "${assets[@]}" \
               --title "Horror Escape 3D ${TAG_NAME}" \
-              --notes "Build Universal APK otomatis untuk **Horror Escape 3D** v${VERSION_NAME} oleh **zychocuwek**."
+              --notes "Build Universal APK otomatis untuk **Horror Escape 3D** v${VERSION_NAME} oleh **jiko**."
           fi

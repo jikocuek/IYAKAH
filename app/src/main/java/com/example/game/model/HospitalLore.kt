@@ -203,7 +203,7 @@ object HospitalLore {
     )
 
     val trailerCaptions: List<Pair<ClosedFloatingPointRange<Float>, String>> = listOf(
-        0.5f..3.8f to "ZYCHOCUWEK MEMPERSEMBAHKAN — RSU ST. JUDE MEMORIAL",
+        0.5f..3.8f to "JIKO MEMPERSEMBAHKAN — RSU ST. JUDE MEMORIAL",
         4.3f..7.4f to "TANPA LISTRIK. TANPA JALAN KELUAR. HANYA SISA EKSPERIMEN.",
         8.0f..11.2f to "SETIAP CAHAYA MEMANCINGNYA. SETIAP LANGKAH BERGEMA.",
         11.8f..14.8f to "UNGKAP PROYEK LAZARUS. BERTAHAN DI BANGSAL IV.",
@@ -211,9 +211,9 @@ object HospitalLore {
     )
 
     val creditsEntries: List<Pair<String, String>> = listOf(
-        "PENGEMBANG UTAMA" to "zychocuwek",
+        "PENGEMBANG UTAMA" to "jiko",
         "JUDUL GAME" to "Horror Escape 3D — Bangsal IV",
-        "DESAIN & KREATIF" to "zychocuwek — Dunia, Cerita & Pengalaman Horor",
+        "DESAIN & KREATIF" to "jiko — Dunia, Cerita & Pengalaman Horor",
         "MESIN & RENDER 3D" to "Native Android OpenGL ES 2.0 • Shader PBR Prosedural",
         "ANTARMUKA & KODE" to "Kotlin • Jetpack Compose • Material Design 3",
         "AUDIO SPASIAL 3D" to "Sintesis PCM Stereo 3D Waktu Nyata",

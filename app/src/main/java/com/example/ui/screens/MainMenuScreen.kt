@@ -247,26 +247,13 @@ fun MainMenuScreen(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.game_tagline),
-                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 3.2.sp),
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                    Text(
-                        text = "•",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                    Text(
-                        text = stringResource(R.string.developer_credit_inline),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.game_tagline),
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 3.2.sp),
+                    color = MaterialTheme.colorScheme.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             Spacer(Modifier.height(12.dp))
@@ -352,7 +339,7 @@ fun MainMenuScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "${stringResource(R.string.game_version)} • ${stringResource(R.string.developer_name)}",
+                        text = stringResource(R.string.game_version),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                     )
@@ -367,7 +354,7 @@ fun MainMenuScreen(
 
         // Top-right camcorder/hospital telemetry bar over open live 3D lobby
         Surface(
-            shape = RoundedCornerShape(3.dp),
+            shape = RoundedCornerShape(10.dp),
             color = VoidObsidian.copy(alpha = 0.56f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
             modifier = Modifier.align(Alignment.TopEnd),
@@ -462,7 +449,7 @@ private fun MenuPrimaryButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(3.dp),
+        shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.82f),
         border = BorderStroke(1.5.dp, accent),
         modifier = Modifier
@@ -512,7 +499,7 @@ private fun MenuSecondaryButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(3.dp),
+        shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.66f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
         modifier = modifier
