@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,8 +41,11 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.EndingType
 import com.example.game.model.HudSnapshot
+import com.example.ui.components.HazardStripeBar
 import com.example.ui.components.HorrorGlassPanel
 import com.example.ui.components.horrorCornerBrackets
+import com.example.ui.components.tacticalShape
+import com.example.ui.theme.CryoCyan
 import com.example.ui.theme.DeepCrimsonVeil
 import com.example.ui.theme.EmergencyCrimson
 import com.example.ui.theme.VoidObsidian
@@ -94,6 +96,11 @@ fun GameOverScreen(
                 color = MaterialTheme.colorScheme.secondary,
                 textAlign = TextAlign.Center,
             )
+            HazardStripeBar(
+                color = EmergencyCrimson.copy(alpha = 0.72f),
+                height = 4.dp,
+                modifier = Modifier.width(220.dp),
+            )
             Text(
                 text = stringResource(R.string.gameover_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
@@ -115,7 +122,7 @@ fun GameOverScreen(
             if (hasCheckpoint) {
                 Button(
                     onClick = onLoadCheckpoint,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tacticalShape(9.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -132,7 +139,7 @@ fun GameOverScreen(
             ) {
                 OutlinedButton(
                     onClick = onRestart,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tacticalShape(9.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -142,7 +149,7 @@ fun GameOverScreen(
                 }
                 OutlinedButton(
                     onClick = onMainMenu,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tacticalShape(9.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -238,11 +245,10 @@ fun EndingScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(10.dp))
-                Box(
-                    modifier = Modifier
-                        .width(64.dp)
-                        .height(2.dp)
-                        .background(MaterialTheme.colorScheme.secondary),
+                HazardStripeBar(
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.78f),
+                    height = 4.dp,
+                    modifier = Modifier.width(128.dp),
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -261,9 +267,10 @@ fun EndingScreen(
                     .verticalScroll(rememberScrollState()),
             ) {
                 HorrorGlassPanel(
-                    shape = RoundedCornerShape(14.dp),
-                    bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                    alpha = 0.86f,
+                    shape = tacticalShape(14.dp),
+                    bracketColor = CryoCyan.copy(alpha = 0.42f),
+                    accentRailColor = CryoCyan.copy(alpha = 0.78f),
+                    alpha = 0.88f,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -291,7 +298,7 @@ fun EndingScreen(
 
                 Button(
                     onClick = onPlayAgain,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tacticalShape(9.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = VoidObsidian),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -302,7 +309,7 @@ fun EndingScreen(
                 }
                 OutlinedButton(
                     onClick = onMainMenu,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tacticalShape(9.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)

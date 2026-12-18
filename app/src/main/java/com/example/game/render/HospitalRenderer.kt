@@ -34,6 +34,7 @@ class HospitalRenderer(
 ) : GLSurfaceView.Renderer {
 
     private val resources = context.applicationContext.resources
+    private val assets = context.applicationContext.assets
 
     @Volatile var settings: GameSettings = GameSettings()
 
@@ -154,8 +155,9 @@ class HospitalRenderer(
         puBright = GLES20.glGetUniformLocation(partProg, "uBrightness")
 
         releaseStaticVbos()
-        textures.generateAll(resources)
-        staticBatches = HospitalGeometry.buildStaticBatches(simulation.map)
+        textures.generateAll(resources, assets)
+        val objModels = ObjLoader.loadHospitalModels(assets)
+        staticBatches = HospitalGeometry.buildStaticBatches(simulation.map, objModels)
         uploadStaticVbos()
         buildDustParticles()
         lastFrameNs = System.nanoTime()

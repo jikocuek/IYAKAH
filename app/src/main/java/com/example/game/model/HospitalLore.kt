@@ -216,14 +216,15 @@ object HospitalLore {
         "JUDUL GAME" to "Horror Escape 3D — Bangsal IV",
         "DESAIN & KREATIF" to "jiko — Dunia, Cerita & Pengalaman Horor",
         "MESIN & RENDER 3D" to "Native Android OpenGL ES 2.0 • VBO & Shader Filmic ACES",
-        "ANTARMUKA & KODE" to "Kotlin • Jetpack Compose • Material Design 3",
+        "ASET 3D (CC0)" to "Kay Lousberg (kaylousberg.com) — CC0 1.0\nKayKit Furniture Bits 1.0 & Dungeon Remastered 1.0",
+        "ANTARMUKA & KODE" to "Kotlin • Jetpack Compose • Surgical Cryo-Tactical UI",
         "MUSIK & BACKSOUND" to "Kevin MacLeod (incompetech.com) — CC BY 4.0\nGhost Story • Deep Noise • Unseen Horrors • The Escalation",
         "NARASI TRAILER" to "Voice-Over Indonesia — ElevenLabs (Spuds Oxley)",
         "AUDIO SPASIAL 3D" to "SoundPool SFX Horor + Sintesis PCM Stereo 3D Waktu Nyata",
         "AI & SCARE DIRECTOR" to "FSM Stealth 7-Status • Pathfinding A* • Jumpscare Dinamis",
         "PENYIMPANAN" to "Penyimpanan Lokal Terverifikasi (Manual & Auto-Checkpoint)",
         "LATAR LOKASI" to "RSU St. Jude Memorial • 12+ Sektor Terhubung",
-        "TIPOGRAFI" to "Cinzel • Space Grotesk • IBM Plex Mono",
-        "VERSI" to "v1.2.0 — Edisi Remastered Android Landskap (Bahasa Indonesia)",
+        "TIPOGRAFI" to "Chakra Petch • Space Grotesk • JetBrains Mono",
+        "VERSI" to "v1.3.0 — Edisi Cryo-Tactical & Aset 3D Baru (Bahasa Indonesia)",
     )
 }

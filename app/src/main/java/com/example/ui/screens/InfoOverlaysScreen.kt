@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AirlineSeatReclineNormal
@@ -54,9 +53,12 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.model.DocumentDef
 import com.example.game.model.HospitalLore
+import com.example.ui.components.HazardStripeBar
 import com.example.ui.components.HorrorGlassPanel
 import com.example.ui.components.horrorCornerBrackets
-import com.example.ui.theme.CinzelFontFamily
+import com.example.ui.components.tacticalShape
+import com.example.ui.theme.ChakraPetchFontFamily
+import com.example.ui.theme.CryoCyan
 import com.example.ui.theme.DeepCrimsonVeil
 import com.example.ui.theme.GlassSlate
 import com.example.ui.theme.VoidObsidian
@@ -82,8 +84,8 @@ fun ControlsOverlay(onClose: () -> Unit) {
 
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = RoundedCornerShape(16.dp),
-            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+            shape = tacticalShape(16.dp),
+            bracketColor = CryoCyan.copy(alpha = 0.40f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 740.dp)
@@ -124,7 +126,7 @@ fun ControlsOverlay(onClose: () -> Unit) {
 @Composable
 private fun ControlGuideCard(item: ControlGuideItem, modifier: Modifier = Modifier) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = tacticalShape(9.dp),
         color = GlassSlate.copy(alpha = 0.72f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
         modifier = modifier,
@@ -160,8 +162,9 @@ private fun ControlGuideCard(item: ControlGuideItem, modifier: Modifier = Modifi
 fun CreditsOverlay(onClose: () -> Unit) {
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = RoundedCornerShape(16.dp),
-            bracketColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.38f),
+            shape = tacticalShape(16.dp),
+            bracketColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.42f),
+            accentRailColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.75f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 720.dp)
@@ -179,7 +182,7 @@ fun CreditsOverlay(onClose: () -> Unit) {
                 ) {
                     // Left spotlight card for jiko
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = tacticalShape(12.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)),
                         modifier = Modifier
                             .weight(0.82f)
@@ -213,7 +216,7 @@ fun CreditsOverlay(onClose: () -> Unit) {
                             Text(
                                 text = stringResource(R.string.developer_name),
                                 style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontFamily = CinzelFontFamily,
+                                    fontFamily = ChakraPetchFontFamily,
                                     fontSize = 24.sp,
                                     letterSpacing = 4.sp,
                                     fontWeight = FontWeight.Bold,
@@ -222,11 +225,10 @@ fun CreditsOverlay(onClose: () -> Unit) {
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(10.dp))
-                            Box(
-                                modifier = Modifier
-                                    .width(72.dp)
-                                    .height(2.dp)
-                                    .background(MaterialTheme.colorScheme.secondary),
+                            HazardStripeBar(
+                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.75f),
+                                height = 4.dp,
+                                modifier = Modifier.width(96.dp),
                             )
                             Spacer(Modifier.height(10.dp))
                             Text(
@@ -287,9 +289,10 @@ fun DocumentOverlay(
 ) {
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = RoundedCornerShape(16.dp),
-            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
+            shape = tacticalShape(16.dp),
+            borderColor = CryoCyan.copy(alpha = 0.65f),
+            bracketColor = CryoCyan.copy(alpha = 0.42f),
+            accentRailColor = CryoCyan.copy(alpha = 0.85f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 760.dp)
@@ -299,8 +302,8 @@ fun DocumentOverlay(
             Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
                 OverlayHeader(title = document.title, onClose = onClose)
                 Text(document.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.height(6.dp))
+                HazardStripeBar(color = CryoCyan.copy(alpha = 0.45f), height = 3.dp)
                 Spacer(Modifier.height(10.dp))
 
                 BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -314,7 +317,7 @@ fun DocumentOverlay(
                                 modifier = Modifier
                                     .weight(0.82f)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(10.dp)),
+                                    .clip(tacticalShape(10.dp)),
                             )
                             Column(
                                 modifier = Modifier
@@ -344,7 +347,7 @@ fun DocumentOverlay(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(150.dp)
-                                        .clip(RoundedCornerShape(10.dp)),
+                                        .clip(tacticalShape(10.dp)),
                                 )
                             }
                             Text(
@@ -359,7 +362,7 @@ fun DocumentOverlay(
                 Spacer(Modifier.height(10.dp))
                 Button(
                     onClick = onClose,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = tacticalShape(9.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = VoidObsidian),
                     modifier = Modifier
                         .fillMaxWidth()

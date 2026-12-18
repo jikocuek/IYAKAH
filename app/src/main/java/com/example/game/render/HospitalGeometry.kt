@@ -28,7 +28,10 @@ data class StaticBatch(
 
 object HospitalGeometry {
 
-    fun buildStaticBatches(map: HospitalMap): List<StaticBatch> {
+    fun buildStaticBatches(
+        map: HospitalMap,
+        models: Map<String, ObjMesh> = emptyMap(),
+    ): List<StaticBatch> {
         val builders = HashMap<String, MeshBuilder>()
         fun get(key: String) = builders.getOrPut(key) { MeshBuilder(8192) }
 
@@ -158,10 +161,13 @@ object HospitalGeometry {
                         }
                     }
                 }
+                HospitalArchitecture.appendWallTrimAndDetails(map, x, z, area, ::get)
+                HospitalArchitecture.appendDoorAndGlassDetails(map, x, z, ::get)
             }
         }
 
-        for (prop in map.props) addProp(prop, ::get)
+        for (prop in map.props) addProp(prop, models, ::get)
+        HospitalArchitecture.appendInternetObjSetDressing(models, ::get)
         for (d in map.decals) addDecal(d, get(if (d.isSymbol) "symbol" else "blood"))
 
         // Ceiling fixture housings (round collar for emergency beacons, beveled trough for fluorescents)
@@ -194,6 +200,8 @@ object HospitalGeometry {
         add("metal", TexId.METAL_RUST, shin = 48f, spec = 0.48f)
         add("fabric", TexId.FABRIC, shin = 6f, spec = 0.04f)
         add("wood", TexId.WOOD, shin = 22f, spec = 0.16f)
+        add("kaykit_furn", TexId.KAYKIT_FURNITURE, shin = 16f, spec = 0.14f)
+        add("kaykit_dung", TexId.KAYKIT_DUNGEON, shin = 20f, spec = 0.18f, wet = 0.14f)
         add("exit", TexId.DOOR_EXIT, shin = 36f, spec = 0.38f)
         add("blood", TexId.BLOOD, shin = 68f, spec = 0.72f, alpha = true)
         add("symbol", TexId.SYMBOL, shin = 12f, spec = 0.08f, alpha = true)
@@ -234,10 +242,12 @@ object HospitalGeometry {
         }
     }
 
-    private fun addProp(p: PropDef, get: (String) -> MeshBuilder) {
+    private fun addProp(p: PropDef, models: Map<String, ObjMesh>, get: (String) -> MeshBuilder) {
         val metal = get("metal")
         val fabric = get("fabric")
         val wood = get("wood")
+        val furn = get("kaykit_furn")
+        val dung = get("kaykit_dung")
         val yaw = Math.toRadians(p.yawDeg.toDouble()).toFloat()
         val cy = cos(yaw); val sy = sin(yaw)
         fun wx(lx: Float, lz: Float) = p.x + lx * cy + lz * sy
@@ -254,29 +264,23 @@ object HospitalGeometry {
 
         when (p.kind) {
             PropKind.BED -> {
-                // Steel hospital bed frame with tubular headboard/footboard, safety rails, casters & folded blanket
-                bx(metal, 0f, 0.36f, 0f, 1.04f, 0.10f, 1.96f, 0.78f, 0.82f, 0.82f)
-                for (sx in listOf(-0.48f, 0.48f)) {
-                    cylY(metal, sx, 0.54f, -0.96f, 0.032f, 0.96f, 8, 0.72f, 0.76f, 0.76f)
-                    cylY(metal, sx, 0.42f, 0.96f, 0.030f, 0.72f, 8, 0.72f, 0.76f, 0.76f)
-                    cylX(metal, sx, 0.055f, -0.94f, 0.055f, 0.045f, 8, 0.22f, 0.24f, 0.26f)
-                    cylX(metal, sx, 0.055f, 0.94f, 0.055f, 0.045f, 8, 0.22f, 0.24f, 0.26f)
+                val bedObj = models["bed_single"]
+                if (bedObj != null) {
+                    bedObj.appendFitBox(
+                        furn, p.x, 0f, p.z,
+                        targetW = 1.12f, targetH = 0.96f, targetD = 2.02f,
+                        yawRad = yaw, r = 0.88f, g = 0.90f, b = 0.88f,
+                    )
+                    // Raised clinical steel safety rail + caster accents around the imported bed
+                    bx(metal, -0.56f, 0.72f, -0.10f, 0.03f, 0.035f, 1.18f, 0.74f, 0.80f, 0.80f)
+                    cylY(metal, -0.56f, 0.56f, -0.60f, 0.015f, 0.34f, 6, 0.72f, 0.78f, 0.78f)
+                    cylY(metal, -0.56f, 0.56f, 0.40f, 0.015f, 0.34f, 6, 0.72f, 0.78f, 0.78f)
+                } else {
+                    bx(metal, 0f, 0.36f, 0f, 1.04f, 0.10f, 1.96f, 0.78f, 0.82f, 0.82f)
+                    bx(fabric, 0f, 0.52f, 0f, 0.96f, 0.22f, 1.84f, 0.96f, 0.94f, 0.90f)
+                    bx(fabric, 0.02f, 0.65f, 0.38f, 0.98f, 0.07f, 0.86f, 0.48f, 0.60f, 0.58f, extraYaw = 0.05f)
+                    cylX(fabric, 0f, 0.68f, -0.66f, 0.10f, 0.66f, 8, 0.95f, 0.93f, 0.86f)
                 }
-                // Headboard & footboard bars
-                cylX(metal, 0f, 0.98f, -0.96f, 0.028f, 0.98f, 8, 0.76f, 0.80f, 0.80f)
-                cylX(metal, 0f, 0.68f, -0.96f, 0.018f, 0.94f, 6, 0.68f, 0.72f, 0.72f)
-                for (bxOff in listOf(-0.26f, 0f, 0.26f)) {
-                    cylY(metal, bxOff, 0.68f, -0.96f, 0.014f, 0.56f, 6, 0.66f, 0.70f, 0.70f)
-                }
-                cylX(metal, 0f, 0.76f, 0.96f, 0.026f, 0.98f, 8, 0.76f, 0.80f, 0.80f)
-                // Raised safety side rail (one side slightly lowered/askew)
-                bx(metal, -0.52f, 0.74f, -0.10f, 0.03f, 0.035f, 1.18f, 0.84f, 0.88f, 0.88f)
-                cylY(metal, -0.52f, 0.56f, -0.60f, 0.015f, 0.36f, 6, 0.82f, 0.86f, 0.86f)
-                cylY(metal, -0.52f, 0.56f, 0.40f, 0.015f, 0.36f, 6, 0.82f, 0.86f, 0.86f)
-                // Mattress, crumpled blanket, rounded bolster pillow
-                bx(fabric, 0f, 0.52f, 0f, 0.96f, 0.22f, 1.84f, 0.96f, 0.94f, 0.90f)
-                bx(fabric, 0.02f, 0.65f, 0.38f, 0.98f, 0.07f, 0.86f, 0.48f, 0.60f, 0.58f, extraYaw = 0.05f)
-                cylX(fabric, 0f, 0.68f, -0.66f, 0.10f, 0.66f, 8, 0.95f, 0.93f, 0.86f)
             }
             PropKind.GURNEY -> {
                 bx(metal, 0f, 0.74f, 0f, 0.88f, 0.07f, 1.88f, 0.88f, 0.92f, 0.92f)
@@ -310,34 +314,69 @@ object HospitalGeometry {
             }
             PropKind.DESK -> {
                 val w = maxOf(p.halfW * 2f, p.halfD * 2f)
-                bx(wood, 0f, 0.80f, 0f, w, 0.075f, 0.88f)
-                bx(wood, -w * 0.38f, 0.39f, 0f, w * 0.22f, 0.76f, 0.80f, 0.90f, 0.88f, 0.86f) // drawer pedestal
-                bx(wood, w * 0.44f, 0.39f, 0f, 0.10f, 0.76f, 0.80f)
-                bx(wood, 0f, 0.46f, -0.36f, w - 0.16f, 0.64f, 0.06f)
-                for (dy in listOf(0.24f, 0.46f, 0.66f)) {
-                    bx(metal, -w * 0.38f, dy, 0.41f, 0.16f, 0.028f, 0.025f, 0.72f, 0.72f, 0.66f)
+                val tblObj = if (w >= 1.5f) models["table_long"] ?: models["table_medium"] else models["table_medium"]
+                if (tblObj != null) {
+                    tblObj.appendFitBox(
+                        furn, p.x, 0f, p.z,
+                        targetW = w, targetH = 0.82f, targetD = 0.90f,
+                        yawRad = yaw, r = 0.86f, g = 0.84f, b = 0.80f,
+                    )
+                } else {
+                    bx(wood, 0f, 0.80f, 0f, w, 0.075f, 0.88f)
+                    bx(wood, -w * 0.38f, 0.39f, 0f, w * 0.22f, 0.76f, 0.80f, 0.90f, 0.88f, 0.86f)
+                    bx(wood, w * 0.44f, 0.39f, 0f, 0.10f, 0.76f, 0.80f)
+                    bx(wood, 0f, 0.46f, -0.36f, w - 0.16f, 0.64f, 0.06f)
                 }
-                // Vintage hospital CRT monitor + scattered dossier stack
+                // Vintage hospital CRT monitor + desk lamp + dossier stack
                 if (w >= 1.5f) {
-                    bx(metal, -w * 0.22f, 0.88f, -0.14f, 0.26f, 0.08f, 0.24f, 0.66f, 0.66f, 0.60f)
-                    bx(metal, -w * 0.22f, 1.08f, -0.18f, 0.42f, 0.34f, 0.38f, 0.76f, 0.74f, 0.66f, extraYaw = 0.22f)
-                    bx(metal, -w * 0.22f, 1.08f, -0.01f, 0.34f, 0.25f, 0.04f, 0.14f, 0.22f, 0.22f, extraYaw = 0.22f)
-                    bx(metal, -w * 0.20f, 0.855f, 0.16f, 0.38f, 0.03f, 0.14f, 0.74f, 0.72f, 0.66f)
+                    bx(metal, -w * 0.22f, 0.86f, -0.14f, 0.26f, 0.08f, 0.24f, 0.66f, 0.66f, 0.60f)
+                    bx(metal, -w * 0.22f, 1.06f, -0.18f, 0.42f, 0.34f, 0.38f, 0.76f, 0.74f, 0.66f, extraYaw = 0.22f)
+                    bx(metal, -w * 0.22f, 1.06f, -0.01f, 0.34f, 0.25f, 0.04f, 0.12f, 0.28f, 0.30f, extraYaw = 0.22f)
+                    bx(metal, -w * 0.20f, 0.835f, 0.16f, 0.38f, 0.03f, 0.14f, 0.74f, 0.72f, 0.66f)
+                    models["lamp_table"]?.appendFitHeight(
+                        furn, wx(w * 0.34f, -0.18f), 0.82f, wz(w * 0.34f, -0.18f),
+                        targetHeight = 0.42f, yawRad = yaw + 0.5f, aoFloorStrength = 0.1f,
+                    )
                 }
-                bx(fabric, w * 0.22f, 0.855f, 0.08f, 0.28f, 0.035f, 0.22f, 0.90f, 0.86f, 0.74f, extraYaw = -0.18f)
+                bx(fabric, w * 0.22f, 0.835f, 0.08f, 0.28f, 0.035f, 0.22f, 0.90f, 0.86f, 0.74f, extraYaw = -0.18f)
             }
             PropKind.NIGHTSTAND -> {
-                bx(wood, 0f, 0.34f, 0f, 0.64f, 0.68f, 0.56f, 0.88f, 0.86f, 0.82f)
-                bx(wood, 0f, 0.69f, 0f, 0.68f, 0.04f, 0.60f, 0.96f, 0.92f, 0.86f)
-                bx(metal, 0f, 0.52f, 0.29f, 0.18f, 0.032f, 0.03f, 0.78f, 0.74f, 0.64f)
-                bx(metal, 0f, 0.26f, 0.29f, 0.18f, 0.032f, 0.03f, 0.78f, 0.74f, 0.64f)
+                val cabObj = models["cabinet_small"]
+                if (cabObj != null) {
+                    cabObj.appendFitBox(
+                        furn, p.x, 0f, p.z,
+                        targetW = 0.68f, targetH = 0.72f, targetD = 0.58f,
+                        yawRad = yaw, r = 0.88f, g = 0.86f, b = 0.82f,
+                    )
+                } else {
+                    bx(wood, 0f, 0.34f, 0f, 0.64f, 0.68f, 0.56f, 0.88f, 0.86f, 0.82f)
+                    bx(wood, 0f, 0.69f, 0f, 0.68f, 0.04f, 0.60f, 0.96f, 0.92f, 0.86f)
+                    bx(metal, 0f, 0.52f, 0.29f, 0.18f, 0.032f, 0.03f, 0.78f, 0.74f, 0.64f)
+                    bx(metal, 0f, 0.26f, 0.29f, 0.18f, 0.032f, 0.03f, 0.78f, 0.74f, 0.64f)
+                }
+                if (p.id.contains("104") || p.id.contains("or_2")) {
+                    models["lamp_table"]?.appendFitHeight(
+                        furn, wx(-0.14f, -0.08f), 0.72f, wz(-0.14f, -0.08f),
+                        targetHeight = 0.36f, yawRad = yaw + 0.3f, aoFloorStrength = 0.1f,
+                    )
+                }
             }
             PropKind.CHAIR -> {
-                bx(wood, 0f, 0.46f, 0f, 0.50f, 0.055f, 0.48f)
-                bx(wood, 0f, 0.76f, -0.22f, 0.50f, 0.42f, 0.05f, pitch = -0.08f)
-                for (sx in listOf(-0.21f, 0.21f)) {
-                    for (sz in listOf(-0.19f, 0.19f)) {
-                        cylY(metal, sx, 0.23f, sz, 0.02f, 0.46f, 6, 0.58f, 0.62f, 0.62f)
+                val chObj = if ((p.id.hashCode() and 1) == 0) models["chair_a"] else models["chair_b"]
+                if (chObj != null) {
+                    val slightTilt = if (p.id == "chair_hall") 0.14f else 0f
+                    chObj.appendFitHeight(
+                        furn, p.x, 0f, p.z,
+                        targetHeight = 0.92f, yawRad = yaw, rollRad = slightTilt,
+                        r = 0.86f, g = 0.88f, b = 0.86f,
+                    )
+                } else {
+                    bx(wood, 0f, 0.46f, 0f, 0.50f, 0.055f, 0.48f)
+                    bx(wood, 0f, 0.76f, -0.22f, 0.50f, 0.42f, 0.05f, pitch = -0.08f)
+                    for (sx in listOf(-0.21f, 0.21f)) {
+                        for (sz in listOf(-0.19f, 0.19f)) {
+                            cylY(metal, sx, 0.23f, sz, 0.02f, 0.46f, 6, 0.58f, 0.62f, 0.62f)
+                        }
                     }
                 }
             }
@@ -350,24 +389,42 @@ object HospitalGeometry {
                 for (syOff in listOf(0.24f, 0.90f, 1.54f, 1.98f)) {
                     bx(metal, 0f, syOff, 0f, 0.82f, 0.045f, 1.72f, 0.72f, 0.76f, 0.76f)
                 }
-                // Medical supply boxes & cylindrical jars on shelves
-                bx(fabric, 0.05f, 1.06f, -0.45f, 0.42f, 0.26f, 0.38f, 0.82f, 0.86f, 0.84f, extraYaw = 0.08f)
-                bx(wood, -0.08f, 0.44f, 0.36f, 0.48f, 0.34f, 0.44f, 0.76f, 0.66f, 0.52f)
-                cylY(metal, 0.10f, 1.70f, 0.35f, 0.11f, 0.26f, 8, 0.62f, 0.78f, 0.76f)
-                cylY(metal, -0.14f, 1.67f, 0.12f, 0.08f, 0.20f, 8, 0.84f, 0.72f, 0.48f)
+                // Imported CC0 crates, books & bottles sitting cleanly on the steel rack shelves
+                val smallCrate = models["crate_small"]
+                if (smallCrate != null) {
+                    smallCrate.appendFitHeight(dung, wx(-0.04f, 0.38f), 0.26f, wz(-0.04f, 0.38f), 0.42f, yawRad = yaw + 0.12f)
+                } else {
+                    bx(wood, -0.08f, 0.44f, 0.36f, 0.48f, 0.34f, 0.44f, 0.76f, 0.66f, 0.52f)
+                }
+                models["book_set"]?.appendFitHeight(furn, wx(0.06f, -0.45f), 0.92f, wz(0.06f, -0.45f), 0.28f, yawRad = yaw + 1.5f)
+                models["bottle_green"]?.appendFitHeight(dung, wx(0.12f, 0.35f), 1.56f, wz(0.12f, 0.35f), 0.28f, yawRad = yaw)
+                models["bottle_brown"]?.appendFitHeight(dung, wx(-0.12f, 0.14f), 1.56f, wz(-0.12f, 0.14f), 0.24f, yawRad = yaw + 0.5f)
             }
             PropKind.CRATE -> {
-                bx(wood, 0f, 0.42f, 0f, 0.82f, 0.82f, 0.82f, 0.78f, 0.68f, 0.54f)
-                bx(wood, 0f, 0.82f, 0f, 0.88f, 0.08f, 0.88f, 0.62f, 0.52f, 0.40f)
-                bx(wood, 0f, 0.06f, 0f, 0.88f, 0.08f, 0.88f, 0.62f, 0.52f, 0.40f)
+                val crObj = models["crate_large"]
+                if (crObj != null) {
+                    crObj.appendFitHeight(dung, p.x, 0f, p.z, targetHeight = 0.88f, yawRad = yaw, r = 0.88f, g = 0.86f, b = 0.82f)
+                    models["crate_small"]?.appendFitHeight(
+                        dung, wx(0.10f, -0.06f), 0.88f, wz(0.10f, -0.06f),
+                        targetHeight = 0.44f, yawRad = yaw + 0.42f, r = 0.80f, g = 0.82f, b = 0.80f,
+                    )
+                } else {
+                    bx(wood, 0f, 0.42f, 0f, 0.82f, 0.82f, 0.82f, 0.78f, 0.68f, 0.54f)
+                    bx(wood, 0f, 0.82f, 0f, 0.88f, 0.08f, 0.88f, 0.62f, 0.52f, 0.40f)
+                    bx(wood, 0f, 0.06f, 0f, 0.88f, 0.08f, 0.88f, 0.62f, 0.52f, 0.40f)
+                }
             }
             PropKind.BARREL -> {
-                // Real cylindrical ribbed industrial drum!
-                cylY(metal, 0f, 0.48f, 0f, 0.30f, 0.96f, 10, 0.62f, 0.44f, 0.34f)
-                cylY(metal, 0f, 0.26f, 0f, 0.325f, 0.05f, 10, 0.34f, 0.30f, 0.28f)
-                cylY(metal, 0f, 0.70f, 0f, 0.325f, 0.05f, 10, 0.34f, 0.30f, 0.28f)
-                cylY(metal, 0f, 0.96f, 0f, 0.315f, 0.03f, 10, 0.28f, 0.28f, 0.28f)
-                cylY(metal, 0.14f, 0.985f, 0.06f, 0.038f, 0.03f, 6, 0.72f, 0.72f, 0.70f)
+                val brObj = models["barrel_large"]
+                if (brObj != null) {
+                    brObj.appendFitHeight(dung, p.x, 0f, p.z, targetHeight = 0.98f, yawRad = yaw, r = 0.84f, g = 0.76f, b = 0.72f)
+                } else {
+                    cylY(metal, 0f, 0.48f, 0f, 0.30f, 0.96f, 10, 0.62f, 0.44f, 0.34f)
+                    cylY(metal, 0f, 0.26f, 0f, 0.325f, 0.05f, 10, 0.34f, 0.30f, 0.28f)
+                    cylY(metal, 0f, 0.70f, 0f, 0.325f, 0.05f, 10, 0.34f, 0.30f, 0.28f)
+                    cylY(metal, 0f, 0.96f, 0f, 0.315f, 0.03f, 10, 0.28f, 0.28f, 0.28f)
+                    cylY(metal, 0.14f, 0.985f, 0.06f, 0.038f, 0.03f, 6, 0.72f, 0.72f, 0.70f)
+                }
             }
             PropKind.LOCKER -> {
                 bx(metal, 0f, 1.12f, 0f, 0.78f, 2.24f, 0.74f, 0.54f, 0.68f, 0.66f)
@@ -452,8 +509,17 @@ object HospitalGeometry {
             }
             PropKind.PILLAR -> {
                 val h = HospitalMap.CEILING_HEIGHT
-                bx(get("wall_concrete"), 0f, h * 0.5f, 0f, p.halfW * 2f, h, p.halfD * 2f)
-                bx(metal, 0f, 0.12f, 0f, p.halfW * 2f + 0.08f, 0.24f, p.halfD * 2f + 0.08f, 0.38f, 0.40f, 0.40f)
+                val pObj = models["pillar"]
+                if (pObj != null) {
+                    pObj.appendFitBox(
+                        dung, p.x, 0f, p.z,
+                        targetW = p.halfW * 2.15f, targetH = h, targetD = p.halfD * 2.15f,
+                        yawRad = yaw, r = 0.84f, g = 0.88f, b = 0.88f,
+                    )
+                } else {
+                    bx(get("wall_concrete"), 0f, h * 0.5f, 0f, p.halfW * 2f, h, p.halfD * 2f)
+                    bx(metal, 0f, 0.12f, 0f, p.halfW * 2f + 0.08f, 0.24f, p.halfD * 2f + 0.08f, 0.38f, 0.40f, 0.40f)
+                }
             }
             PropKind.PIPE_RUN -> {
                 val py = HospitalMap.CEILING_HEIGHT - 0.30f
@@ -464,11 +530,20 @@ object HospitalGeometry {
                 }
             }
             PropKind.FILING_CABINET -> {
-                bx(metal, 0f, 0.72f, 0f, 0.62f, 1.44f, 0.74f, 0.60f, 0.66f, 0.62f)
-                for (dy in listOf(0.26f, 0.60f, 0.94f, 1.26f)) {
-                    bx(metal, 0f, dy, 0.375f, 0.52f, 0.28f, 0.025f, 0.54f, 0.60f, 0.56f)
-                    bx(metal, 0f, dy + 0.05f, 0.395f, 0.14f, 0.055f, 0.015f, 0.86f, 0.84f, 0.76f) // label plate
-                    bx(metal, 0f, dy - 0.03f, 0.40f, 0.18f, 0.028f, 0.025f, 0.28f, 0.30f, 0.30f) // pull handle
+                val cabObj = models["cabinet_medium"]
+                if (cabObj != null) {
+                    cabObj.appendFitBox(
+                        furn, p.x, 0f, p.z,
+                        targetW = 0.82f, targetH = 1.44f, targetD = 0.68f,
+                        yawRad = yaw, r = 0.82f, g = 0.86f, b = 0.86f,
+                    )
+                } else {
+                    bx(metal, 0f, 0.72f, 0f, 0.62f, 1.44f, 0.74f, 0.60f, 0.66f, 0.62f)
+                    for (dy in listOf(0.26f, 0.60f, 0.94f, 1.26f)) {
+                        bx(metal, 0f, dy, 0.375f, 0.52f, 0.28f, 0.025f, 0.54f, 0.60f, 0.56f)
+                        bx(metal, 0f, dy + 0.05f, 0.395f, 0.14f, 0.055f, 0.015f, 0.86f, 0.84f, 0.76f)
+                        bx(metal, 0f, dy - 0.03f, 0.40f, 0.18f, 0.028f, 0.025f, 0.28f, 0.30f, 0.30f)
+                    }
                 }
             }
         }

@@ -1,6 +1,6 @@
 package com.example.ui.theme
 
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -8,18 +8,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
 private val HorrorDarkColorScheme = darkColorScheme(
-    primary = TungstenAmber,
+    primary = CryoCyan,
     onPrimary = VoidObsidian,
-    primaryContainer = DarkAmber,
-    onPrimaryContainer = WarmFilament,
+    primaryContainer = CryoDeep,
+    onPrimaryContainer = CryoBright,
     secondary = EmergencyCrimson,
     onSecondary = ClinicalBone,
     secondaryContainer = DriedRust,
     onSecondaryContainer = ClinicalBone,
-    tertiary = MorgueTeal,
+    tertiary = TungstenAmber,
     onTertiary = VoidObsidian,
-    tertiaryContainer = DeepTealContainer,
-    onTertiaryContainer = FluorescentMint,
+    tertiaryContainer = DarkAmber,
+    onTertiaryContainer = WarmFilament,
     background = VoidObsidian,
     onBackground = ClinicalBone,
     surface = MoldedSlate,
@@ -32,7 +32,7 @@ private val HorrorDarkColorScheme = darkColorScheme(
     surfaceContainerHigh = CorrodedPanel,
     surfaceContainerHighest = OxidizedIron,
     outline = OxidizedIron,
-    outlineVariant = DimSteel,
+    outlineVariant = TacticalLine,
     error = BrightBlood,
     onError = VoidObsidian,
     errorContainer = DeepCrimsonVeil,
@@ -40,11 +40,11 @@ private val HorrorDarkColorScheme = darkColorScheme(
 )
 
 private val HorrorShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(16.dp),
+    extraSmall = CutCornerShape(topStart = 4.dp, bottomEnd = 4.dp),
+    small = CutCornerShape(topStart = 6.dp, bottomEnd = 6.dp),
+    medium = CutCornerShape(topStart = 9.dp, bottomEnd = 9.dp),
+    large = CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp),
+    extraLarge = CutCornerShape(topStart = 16.dp, bottomEnd = 16.dp),
 )
 
 @Composable

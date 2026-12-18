@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CellTower
@@ -42,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,8 +52,11 @@ import com.example.R
 import com.example.data.GameSettings
 import com.example.data.GraphicsQuality
 import com.example.game.model.HudSnapshot
+import com.example.ui.components.HazardStripeBar
 import com.example.ui.components.HorrorGlassPanel
+import com.example.ui.components.tacticalShape
 import com.example.ui.theme.BioGreen
+import com.example.ui.theme.CryoCyan
 import com.example.ui.theme.GlassSlate
 import com.example.ui.theme.VoidObsidian
 
@@ -73,8 +74,8 @@ fun PauseMenuOverlay(
 ) {
     OverlayBackdrop(onDismiss = onResume) {
         HorrorGlassPanel(
-            shape = RoundedCornerShape(16.dp),
-            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+            shape = tacticalShape(16.dp),
+            bracketColor = CryoCyan.copy(alpha = 0.40f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 680.dp)
@@ -95,9 +96,8 @@ fun PauseMenuOverlay(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(
                             modifier = Modifier
-                                .width(3.dp)
+                                .width(4.dp)
                                 .height(22.dp)
-                                .clip(RoundedCornerShape(2.dp))
                                 .background(MaterialTheme.colorScheme.primary),
                         )
                         Text(
@@ -106,10 +106,10 @@ fun PauseMenuOverlay(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HazardStripeBar(color = CryoCyan.copy(alpha = 0.48f), height = 3.dp)
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tacticalShape(10.dp),
                         color = GlassSlate.copy(alpha = 0.72f),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
                         modifier = Modifier.fillMaxWidth(),
@@ -268,7 +268,7 @@ private fun PauseActionButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = tacticalShape(9.dp),
         color = if (primary) MaterialTheme.colorScheme.primaryContainer else GlassSlate.copy(alpha = 0.76f),
         border = BorderStroke(1.1.dp, if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
         modifier = modifier
@@ -307,8 +307,8 @@ fun SettingsOverlay(
 ) {
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = RoundedCornerShape(16.dp),
-            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+            shape = tacticalShape(16.dp),
+            bracketColor = CryoCyan.copy(alpha = 0.40f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 780.dp)
@@ -352,7 +352,7 @@ fun SettingsOverlay(
                                 val active = settings.graphicsQuality == q
                                 Surface(
                                     onClick = { onUpdate { it.copy(graphicsQuality = q) } },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = tacticalShape(8.dp),
                                     color = if (active) MaterialTheme.colorScheme.primaryContainer else GlassSlate.copy(alpha = 0.74f),
                                     border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
                                     modifier = Modifier
@@ -460,7 +460,7 @@ fun SettingsOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = onReset,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tacticalShape(9.dp),
                         modifier = Modifier
                             .weight(0.42f)
                             .heightIn(min = 48.dp)
@@ -470,7 +470,7 @@ fun SettingsOverlay(
                     }
                     Button(
                         onClick = onClose,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tacticalShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = VoidObsidian),
                         modifier = Modifier
                             .weight(0.58f)
@@ -542,9 +542,10 @@ fun ConfirmNewGameOverlay(
 ) {
     OverlayBackdrop(onDismiss = onCancel) {
         HorrorGlassPanel(
-            shape = RoundedCornerShape(16.dp),
+            shape = tacticalShape(16.dp),
             borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.85f),
             bracketColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f),
+            accentRailColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.85f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 440.dp)
@@ -552,18 +553,19 @@ fun ConfirmNewGameOverlay(
         ) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.confirm_new_game_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+                HazardStripeBar(color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f), height = 3.dp)
                 Text(stringResource(R.string.confirm_new_game_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = onCancel,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tacticalShape(9.dp),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     ) {
                         Text(stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelMedium)
                     }
                     Button(
                         onClick = onConfirm,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tacticalShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("confirm_new_game_button"),
                     ) {
@@ -583,7 +585,7 @@ fun ExitChoiceOverlay(
 ) {
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = RoundedCornerShape(16.dp),
+            shape = tacticalShape(16.dp),
             borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
             bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
             modifier = Modifier
@@ -593,11 +595,12 @@ fun ExitChoiceOverlay(
         ) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OverlayHeader(title = stringResource(R.string.exit_choice_title), onClose = onClose)
+                HazardStripeBar(color = CryoCyan.copy(alpha = 0.50f), height = 3.dp)
                 Text(stringResource(R.string.exit_choice_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         onClick = onBroadcast,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tacticalShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = VoidObsidian),
                         modifier = Modifier
                             .weight(1f)
@@ -614,7 +617,7 @@ fun ExitChoiceOverlay(
                     }
                     OutlinedButton(
                         onClick = onDestroy,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tacticalShape(9.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
                         modifier = Modifier
                             .weight(1f)

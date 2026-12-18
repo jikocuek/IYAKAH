@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
@@ -90,13 +89,15 @@ import com.example.game.model.ItemIds
 import com.example.game.model.MissionDef
 import com.example.game.model.TileType
 import com.example.game.world.HospitalMap
+import com.example.ui.components.HazardStripeBar
 import com.example.ui.components.HorrorGlassPanel
 import com.example.ui.components.RealisticItemArt
 import com.example.ui.components.horrorCornerBrackets
+import com.example.ui.components.tacticalShape
 import com.example.ui.theme.BioGreen
 import com.example.ui.theme.CryoCyan
 import com.example.ui.theme.GlassSlate
-import com.example.ui.theme.IbmPlexMonoFontFamily
+import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.VoidObsidian
 import kotlin.math.cos
 import kotlin.math.sin
@@ -144,8 +145,8 @@ fun InventoryOverlay(
 
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = RoundedCornerShape(16.dp),
-            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+            shape = tacticalShape(16.dp),
+            bracketColor = CryoCyan.copy(alpha = 0.40f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 780.dp)
@@ -166,7 +167,7 @@ fun InventoryOverlay(
                         val active = selectedTab == idx
                         Surface(
                             onClick = { selectedTab = idx; selectedItemId = null },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = tacticalShape(8.dp),
                             color = if (active) MaterialTheme.colorScheme.primaryContainer else GlassSlate.copy(alpha = 0.72f),
                             border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
                             modifier = Modifier
@@ -242,7 +243,7 @@ private fun InventoryList(
             val selected = def.id == selectedId
             Surface(
                 onClick = { onSelect(def.id) },
-                shape = RoundedCornerShape(10.dp),
+                shape = tacticalShape(9.dp),
                 color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else GlassSlate.copy(alpha = 0.65f),
                 border = BorderStroke(1.1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
                 modifier = Modifier
@@ -258,13 +259,13 @@ private fun InventoryList(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(38.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(tacticalShape(7.dp))
                             .background(VoidObsidian.copy(alpha = 0.72f))
                             .border(
                                 1.dp,
                                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
                                 else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                                RoundedCornerShape(8.dp),
+                                tacticalShape(7.dp),
                             ),
                     ) {
                         RealisticItemArt(
@@ -304,7 +305,7 @@ private fun InspectPanel(
     modifier: Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = tacticalShape(12.dp),
         color = VoidObsidian.copy(alpha = 0.68f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.68f)),
         modifier = modifier,
@@ -349,8 +350,8 @@ private fun InspectPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(104.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                            .clip(tacticalShape(10.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), tacticalShape(10.dp))
                             .horrorCornerBrackets(
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
                                 length = 10.dp,
@@ -385,7 +386,7 @@ private fun InspectPanel(
                 if (actionLabel != null) {
                     Button(
                         onClick = { onUseItem(def.id) },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = tacticalShape(9.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -451,7 +452,7 @@ fun HospitalMapOverlay(
     val textMeasurer = rememberTextMeasurer()
     val roomLabelStyle = remember {
         TextStyle(
-            fontFamily = IbmPlexMonoFontFamily,
+            fontFamily = JetBrainsMonoFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 7.5.sp,
             letterSpacing = 0.4.sp,
@@ -483,8 +484,8 @@ fun HospitalMapOverlay(
 
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = RoundedCornerShape(16.dp),
-            bracketColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.40f),
+            shape = tacticalShape(16.dp),
+            bracketColor = CryoCyan.copy(alpha = 0.44f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 780.dp)
@@ -493,7 +494,7 @@ fun HospitalMapOverlay(
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 OverlayHeader(title = stringResource(R.string.map_title), onClose = onClose)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                HazardStripeBar(color = CryoCyan.copy(alpha = 0.45f), height = 3.dp)
                 Spacer(Modifier.height(10.dp))
 
                 Row(
@@ -516,7 +517,7 @@ fun HospitalMapOverlay(
                         Surface(
                             color = VoidObsidian,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = tacticalShape(10.dp),
                             modifier = fitModifier.horrorCornerBrackets(
                                 color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f),
                                 length = 10.dp,
@@ -623,7 +624,7 @@ fun HospitalMapOverlay(
                         Surface(
                             color = GlassSlate.copy(alpha = 0.72f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.60f)),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = tacticalShape(9.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -770,9 +771,8 @@ fun OverlayHeader(
         ) {
             Box(
                 modifier = Modifier
-                    .width(3.dp)
+                    .width(4.dp)
                     .height(20.dp)
-                    .clip(RoundedCornerShape(2.dp))
                     .background(MaterialTheme.colorScheme.primary),
             )
             Text(

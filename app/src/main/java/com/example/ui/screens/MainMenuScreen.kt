@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,13 +29,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -60,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -74,16 +76,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.SaveSlotSummary
+import com.example.ui.components.HazardStripeBar
 import com.example.ui.components.horrorCornerBrackets
-import com.example.ui.theme.CinzelFontFamily
+import com.example.ui.components.tacticalShape
+import com.example.ui.theme.ChakraPetchFontFamily
 import com.example.ui.theme.ClinicalBone
 import com.example.ui.theme.CrimsonDeep
-import com.example.ui.theme.DeepCrimsonVeil
+import com.example.ui.theme.CryoCyan
+import com.example.ui.theme.CryoDeep
 import com.example.ui.theme.EmergencyCrimson
-import com.example.ui.theme.GlassHighlight
 import com.example.ui.theme.GlassSlate
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.MutedAsh
+import com.example.ui.theme.OxidizedIron
+import com.example.ui.theme.TungstenAmber
 import com.example.ui.theme.VoidObsidian
-import com.example.ui.theme.WarmFilament
 import kotlinx.coroutines.delay
 
 @Composable
@@ -96,9 +103,9 @@ fun StudioIntroOverlay(
     val lineFraction = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        contentAlpha.animateTo(1f, animationSpec = tween(750, easing = FastOutSlowInEasing))
+        contentAlpha.animateTo(1f, animationSpec = tween(700, easing = FastOutSlowInEasing))
         lineFraction.animateTo(1f, animationSpec = tween(520, easing = FastOutSlowInEasing))
-        delay(950)
+        delay(900)
         contentAlpha.animateTo(0f, animationSpec = tween(420, easing = LinearEasing))
         overlayAlpha.animateTo(0f, animationSpec = tween(320, easing = LinearEasing))
         onFinished()
@@ -111,8 +118,8 @@ fun StudioIntroOverlay(
             .alpha(overlayAlpha.value)
             .background(
                 Brush.radialGradient(
-                    0.0f to DeepCrimsonVeil.copy(alpha = 0.34f),
-                    0.65f to VoidObsidian,
+                    0.0f to CryoDeep.copy(alpha = 0.42f),
+                    0.62f to VoidObsidian,
                     1.0f to VoidObsidian,
                 ),
             )
@@ -131,39 +138,58 @@ fun StudioIntroOverlay(
         ) {
             Text(
                 text = stringResource(R.string.developer_presents),
-                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 5.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = JetBrainsMonoFontFamily,
+                    letterSpacing = 5.sp,
+                ),
+                color = CryoCyan.copy(alpha = 0.85f),
             )
             Spacer(Modifier.height(10.dp))
-            Text(
-                text = stringResource(R.string.developer_name),
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontFamily = CinzelFontFamily,
-                    fontSize = 38.sp,
-                    letterSpacing = 8.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(Modifier.height(12.dp))
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.developer_name),
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontFamily = ChakraPetchFontFamily,
+                        fontSize = 44.sp,
+                        letterSpacing = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = EmergencyCrimson.copy(alpha = 0.40f),
+                    modifier = Modifier.offset(x = 2.dp, y = 1.dp),
+                )
+                Text(
+                    text = stringResource(R.string.developer_name),
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontFamily = ChakraPetchFontFamily,
+                        fontSize = 44.sp,
+                        letterSpacing = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = ClinicalBone,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
             Box(
                 modifier = Modifier
-                    .width((180.dp * lineFraction.value).coerceAtLeast(1.dp))
-                    .height(2.dp)
-                    .background(MaterialTheme.colorScheme.secondary),
+                    .width((210.dp * lineFraction.value).coerceAtLeast(1.dp))
+                    .height(2.5.dp)
+                    .background(Brush.horizontalGradient(listOf(EmergencyCrimson, CryoCyan))),
             )
             Spacer(Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.game_title_display),
-                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 4.sp),
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = ChakraPetchFontFamily,
+                    letterSpacing = 4.5.sp,
+                ),
+                color = CryoCyan,
             )
         }
 
         Text(
             text = stringResource(R.string.intro_tap_skip),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.outlineVariant,
+            color = MutedAsh.copy(alpha = 0.72f),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .safeDrawingPadding()
@@ -186,15 +212,15 @@ fun MainMenuScreen(
 ) {
     val pulse = rememberInfiniteTransition(label = "menu_anim")
     val flicker by pulse.animateFloat(
-        initialValue = 0.88f,
+        initialValue = 0.90f,
         targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(2100, easing = LinearEasing), RepeatMode.Reverse),
         label = "flicker_alpha",
     )
     val recAlpha by pulse.animateFloat(
-        initialValue = 0.25f,
+        initialValue = 0.22f,
         targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(750, easing = LinearEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(720, easing = LinearEasing), RepeatMode.Reverse),
         label = "rec_blink",
     )
 
@@ -203,110 +229,166 @@ fun MainMenuScreen(
             .fillMaxSize()
             .background(
                 Brush.horizontalGradient(
-                    0.0f to VoidObsidian.copy(alpha = 0.92f),
-                    0.38f to VoidObsidian.copy(alpha = 0.74f),
-                    0.62f to VoidObsidian.copy(alpha = 0.18f),
+                    0.0f to VoidObsidian.copy(alpha = 0.94f),
+                    0.38f to VoidObsidian.copy(alpha = 0.78f),
+                    0.62f to VoidObsidian.copy(alpha = 0.16f),
                     1.0f to Color.Transparent,
                 ),
             )
-            .background(
-                Brush.radialGradient(
-                    0.0f to DeepCrimsonVeil.copy(alpha = 0.42f),
-                    0.45f to Color.Transparent,
-                    center = Offset(180f, 190f),
-                    radius = 520f,
-                ),
-            )
+            .drawBehind {
+                // Subtle tactical cryo grid lines behind left menu column
+                val step = 36.dp.toPx()
+                val gridColor = CryoCyan.copy(alpha = 0.032f)
+                val maxW = size.width * 0.44f
+                var x = step
+                while (x < maxW) {
+                    drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), 1f)
+                    x += step
+                }
+                var y = step
+                while (y < size.height) {
+                    drawLine(gridColor, Offset(0f, y), Offset(maxW, y), 1f)
+                    y += step
+                }
+                // Right-side bodycam center-horizon ticks
+                val rx = size.width * 0.72f
+                val cy = size.height * 0.50f
+                val tickCol = CryoCyan.copy(alpha = 0.18f)
+                drawLine(tickCol, Offset(rx - 22.dp.toPx(), cy), Offset(rx - 8.dp.toPx(), cy), 1.5f)
+                drawLine(tickCol, Offset(rx + 8.dp.toPx(), cy), Offset(rx + 22.dp.toPx(), cy), 1.5f)
+                drawLine(tickCol, Offset(rx, cy - 16.dp.toPx()), Offset(rx, cy - 6.dp.toPx()), 1.5f)
+                drawLine(tickCol, Offset(rx, cy + 6.dp.toPx()), Offset(rx, cy + 16.dp.toPx()), 1.5f)
+            }
             .horrorCornerBrackets(
-                color = ClinicalBone.copy(alpha = 0.16f),
-                length = 18.dp,
-                strokeWidth = 1.25.dp,
+                color = CryoCyan.copy(alpha = 0.32f),
+                length = 22.dp,
+                strokeWidth = 1.6.dp,
                 inset = 10.dp,
             )
             .displayCutoutPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 26.dp, vertical = 16.dp),
+            .padding(horizontal = 24.dp, vertical = 14.dp),
     ) {
-        // Left anchored widescreen navigation column (zero-scroll on 360dp+ landscape phones)
+        // Left-anchored Surgical Cryo-Tactical Navigation Deck
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .width(328.dp)
+                .width(336.dp)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Top title block
+            // Header & Asymmetric Chromatic Title Block
             Column {
-                Text(
-                    text = stringResource(R.string.game_engine_badge),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.2.sp),
-                    color = MaterialTheme.colorScheme.tertiary,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp, 12.dp)
+                            .background(CryoCyan),
+                    )
+                    Text(
+                        text = stringResource(R.string.game_engine_badge),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            letterSpacing = 1.8.sp,
+                        ),
+                        color = CryoCyan,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                HazardStripeBar(
+                    color = EmergencyCrimson.copy(alpha = 0.62f),
+                    height = 4.dp,
+                    stripeWidth = 6.dp,
+                    modifier = Modifier.fillMaxWidth(0.76f),
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(8.dp))
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .width(3.5.dp)
-                            .height(60.dp)
-                            .clip(RoundedCornerShape(2.dp))
+                            .width(4.dp)
+                            .height(66.dp)
                             .background(
                                 Brush.verticalGradient(
-                                    listOf(
-                                        EmergencyCrimson,
-                                        CrimsonDeep,
-                                        EmergencyCrimson.copy(alpha = 0.35f),
-                                    ),
+                                    listOf(CryoCyan, EmergencyCrimson, CryoCyan.copy(alpha = 0.3f)),
                                 ),
                             ),
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.alpha(flicker)) {
-                        Text(
-                            text = stringResource(R.string.game_title_line_1),
-                            style = MaterialTheme.typography.displayMedium.copy(
-                                fontSize = 31.sp,
-                                lineHeight = 32.sp,
-                                letterSpacing = 5.sp,
-                                fontWeight = FontWeight.Bold,
-                                shadow = Shadow(
-                                    color = EmergencyCrimson.copy(alpha = 0.55f),
-                                    offset = Offset(0f, 3f),
-                                    blurRadius = 18f,
+                        Box {
+                            Text(
+                                text = stringResource(R.string.game_title_line_1),
+                                style = MaterialTheme.typography.displayMedium.copy(
+                                    fontFamily = ChakraPetchFontFamily,
+                                    fontSize = 36.sp,
+                                    lineHeight = 35.sp,
+                                    letterSpacing = 5.5.sp,
+                                    fontWeight = FontWeight.Bold,
                                 ),
-                            ),
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
+                                color = EmergencyCrimson.copy(alpha = 0.42f),
+                                modifier = Modifier.offset(x = 2.dp, y = 1.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.game_title_line_1),
+                                style = MaterialTheme.typography.displayMedium.copy(
+                                    fontFamily = ChakraPetchFontFamily,
+                                    fontSize = 36.sp,
+                                    lineHeight = 35.sp,
+                                    letterSpacing = 5.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    shadow = Shadow(
+                                        color = CryoCyan.copy(alpha = 0.42f),
+                                        offset = Offset(-1f, 0f),
+                                        blurRadius = 14f,
+                                    ),
+                                ),
+                                color = ClinicalBone,
+                            )
+                        }
                         Text(
                             text = stringResource(R.string.game_title_line_2),
                             style = MaterialTheme.typography.headlineMedium.copy(
+                                fontFamily = ChakraPetchFontFamily,
                                 fontSize = 21.sp,
                                 lineHeight = 23.sp,
-                                letterSpacing = 4.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                shadow = Shadow(
-                                    color = VoidObsidian.copy(alpha = 0.92f),
-                                    offset = Offset(0f, 2f),
-                                    blurRadius = 10f,
-                                ),
+                                letterSpacing = 6.sp,
+                                fontWeight = FontWeight.Bold,
                             ),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = CryoCyan,
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.game_tagline),
-                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 3.2.sp),
-                    color = MaterialTheme.colorScheme.secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Spacer(Modifier.height(7.dp))
+                Surface(
+                    shape = tacticalShape(5.dp),
+                    color = EmergencyCrimson.copy(alpha = 0.14f),
+                    border = BorderStroke(0.8.dp, EmergencyCrimson.copy(alpha = 0.55f)),
+                ) {
+                    Text(
+                        text = stringResource(R.string.game_tagline),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.6.sp,
+                        ),
+                        color = TungstenAmber,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    )
+                }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Primary & compact 2x2 secondary action stack (all >= 48.dp tall)
+            // Primary & 2x2 Chamfered Tactical Action Stack
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (latestSave != null) {
                     MenuPrimaryButton(
@@ -318,7 +400,6 @@ fun MainMenuScreen(
                             formatRunTime(latestSave.elapsedSeconds),
                         ),
                         icon = Icons.Default.Restore,
-                        accent = MaterialTheme.colorScheme.secondary,
                         onClick = onContinue,
                         testTag = "menu_continue_button",
                     )
@@ -327,14 +408,14 @@ fun MainMenuScreen(
                         icon = Icons.Default.PlayArrow,
                         onClick = onPlay,
                         testTag = "menu_play_button",
+                        highlight = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
                     MenuPrimaryButton(
                         label = stringResource(R.string.menu_play),
-                        subtitle = null,
+                        subtitle = "RSU ST. JUDE • BANGSAL IV",
                         icon = Icons.Default.PlayArrow,
-                        accent = MaterialTheme.colorScheme.secondary,
                         onClick = onPlay,
                         testTag = "menu_play_button",
                     )
@@ -375,12 +456,12 @@ fun MainMenuScreen(
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
 
-            // Footer hairline
+            // Footer telemetry bar
             Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
-                Spacer(Modifier.height(6.dp))
+                HorizontalDivider(color = CryoCyan.copy(alpha = 0.28f))
+                Spacer(Modifier.height(5.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -389,86 +470,86 @@ fun MainMenuScreen(
                     Text(
                         text = stringResource(R.string.game_version),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                        color = CryoCyan.copy(alpha = 0.85f),
                     )
                     Text(
                         text = stringResource(R.string.menu_local_save_hint),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outlineVariant,
+                        color = MutedAsh.copy(alpha = 0.80f),
                     )
                 }
             }
         }
 
-        // Top-right camcorder/hospital telemetry bar over open live 3D lobby
+        // Top-right Bodycam CAM-04 Live Telemetry Strip
         Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = GlassSlate.copy(alpha = 0.72f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
+            shape = tacticalShape(8.dp),
+            color = VoidObsidian.copy(alpha = 0.82f),
+            border = BorderStroke(1.dp, CryoCyan.copy(alpha = 0.42f)),
             modifier = Modifier.align(Alignment.TopEnd),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Box(
                         modifier = Modifier
                             .size(7.dp)
                             .alpha(recAlpha)
-                            .background(MaterialTheme.colorScheme.secondary, CircleShape),
+                            .background(EmergencyCrimson),
                     )
                     Text(
                         text = stringResource(R.string.menu_rec_badge),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = ClinicalBone,
                         maxLines = 1,
                     )
                 }
-                Text("│", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Text("│", style = MaterialTheme.typography.labelSmall, color = OxidizedIron)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(
                         imageVector = Icons.Default.Headphones,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.tertiary,
+                        tint = CryoCyan,
                         modifier = Modifier.size(13.dp),
                     )
                     Text(
                         text = stringResource(R.string.menu_audio_badge),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = CryoCyan,
                         maxLines = 1,
                     )
                 }
-                Text("│", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Text("│", style = MaterialTheme.typography.labelSmall, color = OxidizedIron)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(
                         imageVector = Icons.Default.BatteryChargingFull,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = TungstenAmber,
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
                         text = stringResource(R.string.menu_battery_label),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MutedAsh,
                         maxLines = 1,
                     )
                 }
                 if (endingsUnlocked > 0) {
-                    Text("│", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("│", style = MaterialTheme.typography.labelSmall, color = OxidizedIron)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(
                             imageVector = Icons.Default.EmojiEvents,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = TungstenAmber,
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
                             text = stringResource(R.string.menu_endings_format, endingsUnlocked),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = TungstenAmber,
                             maxLines = 1,
                         )
                     }
@@ -476,29 +557,33 @@ fun MainMenuScreen(
             }
         }
 
-        // Bottom-right subtle developer signature watermark
+        // Bottom-right Dossier Signature Watermark
         Column(
             horizontalAlignment = Alignment.End,
             modifier = Modifier.align(Alignment.BottomEnd),
         ) {
             Text(
-                text = stringResource(R.string.developer_by_label),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, letterSpacing = 2.sp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            Text(
-                text = stringResource(R.string.developer_name),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = CinzelFontFamily,
-                    letterSpacing = 3.sp,
-                    fontWeight = FontWeight.SemiBold,
+                text = "CAM-04 • SECTOR IV • LIVE FEED",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 8.5.sp,
+                    letterSpacing = 1.6.sp,
                 ),
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                color = CryoCyan.copy(alpha = 0.65f),
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "${stringResource(R.string.developer_by_label)} ${stringResource(R.string.developer_name)}",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = ChakraPetchFontFamily,
+                    letterSpacing = 3.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = ClinicalBone.copy(alpha = 0.88f),
             )
             Text(
                 text = stringResource(R.string.game_platform_note),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                color = MutedAsh.copy(alpha = 0.72f),
             )
         }
     }
@@ -509,20 +594,19 @@ private fun MenuPrimaryButton(
     label: String,
     subtitle: String?,
     icon: ImageVector,
-    accent: Color,
     onClick: () -> Unit,
     testTag: String,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = tacticalShape(12.dp)
     Surface(
         onClick = onClick,
         shape = shape,
         color = Color.Transparent,
-        border = BorderStroke(1.25.dp, accent.copy(alpha = 0.92f)),
-        shadowElevation = 6.dp,
+        border = BorderStroke(1.4.dp, EmergencyCrimson.copy(alpha = 0.95f)),
+        shadowElevation = 8.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 54.dp)
             .testTag(testTag),
     ) {
         Row(
@@ -532,25 +616,34 @@ private fun MenuPrimaryButton(
                 .background(
                     Brush.horizontalGradient(
                         listOf(
-                            CrimsonDeep.copy(alpha = 0.94f),
-                            EmergencyCrimson.copy(alpha = 0.86f),
-                            CrimsonDeep.copy(alpha = 0.88f),
+                            CrimsonDeep.copy(alpha = 0.96f),
+                            EmergencyCrimson.copy(alpha = 0.88f),
+                            Color(0xFF3A0C10).copy(alpha = 0.96f),
                         ),
                     ),
                 )
-                .padding(horizontal = 15.dp, vertical = 10.dp),
+                .drawBehind {
+                    // Phosphor cyan highlight notch along top-left
+                    drawLine(
+                        color = CryoCyan.copy(alpha = 0.85f),
+                        start = Offset(14.dp.toPx(), 1.dp.toPx()),
+                        end = Offset(size.width * 0.36f, 1.dp.toPx()),
+                        strokeWidth = 2.dp.toPx(),
+                    )
+                }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(30.dp)
-                    .background(VoidObsidian.copy(alpha = 0.34f), CircleShape),
+                    .size(32.dp)
+                    .background(VoidObsidian.copy(alpha = 0.48f), CutCornerShape(topStart = 5.dp, bottomEnd = 5.dp)),
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = WarmFilament,
-                    modifier = Modifier.size(19.dp),
+                    tint = CryoCyan,
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -558,7 +651,9 @@ private fun MenuPrimaryButton(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        letterSpacing = 2.sp,
+                        fontFamily = ChakraPetchFontFamily,
+                        fontSize = 15.sp,
+                        letterSpacing = 2.4.sp,
                         fontWeight = FontWeight.Bold,
                     ),
                     color = ClinicalBone,
@@ -567,8 +662,8 @@ private fun MenuPrimaryButton(
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = WarmFilament.copy(alpha = 0.92f),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                        color = ClinicalBone.copy(alpha = 0.78f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -577,8 +672,8 @@ private fun MenuPrimaryButton(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = ClinicalBone.copy(alpha = 0.85f),
-                modifier = Modifier.size(20.dp),
+                tint = CryoCyan,
+                modifier = Modifier.size(22.dp),
             )
         }
     }
@@ -590,14 +685,16 @@ private fun MenuSecondaryButton(
     icon: ImageVector,
     onClick: () -> Unit,
     testTag: String,
+    highlight: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(11.dp)
+    val shape = tacticalShape(8.dp)
+    val borderCol = if (highlight) CryoCyan.copy(alpha = 0.78f) else OxidizedIron.copy(alpha = 0.88f)
     Surface(
         onClick = onClick,
         shape = shape,
         color = Color.Transparent,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.82f)),
+        border = BorderStroke(1.dp, borderCol),
         modifier = modifier
             .heightIn(min = 48.dp)
             .testTag(testTag),
@@ -610,8 +707,8 @@ private fun MenuSecondaryButton(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            GlassSlate.copy(alpha = 0.82f),
-                            VoidObsidian.copy(alpha = 0.88f),
+                            if (highlight) CryoDeep.copy(alpha = 0.78f) else GlassSlate.copy(alpha = 0.86f),
+                            VoidObsidian.copy(alpha = 0.92f),
                         ),
                     ),
                 )
@@ -620,14 +717,18 @@ private fun MenuSecondaryButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                tint = if (highlight) CryoCyan else CryoCyan.copy(alpha = 0.82f),
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(7.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = ChakraPetchFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.4.sp,
+                ),
+                color = ClinicalBone,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -643,11 +744,11 @@ fun TrailerOverlay(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        // Slim widescreen cinema letterbox bars
+        // Slim widescreen cinema letterbox bars with subtle cyan hairlines
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(36.dp)
+                .height(34.dp)
                 .background(VoidObsidian)
                 .align(Alignment.TopCenter),
         )
@@ -665,50 +766,53 @@ fun TrailerOverlay(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .displayCutoutPadding()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .padding(horizontal = 20.dp, vertical = 9.dp),
         ) {
             Box(
                 modifier = Modifier
                     .size(7.dp)
-                    .background(MaterialTheme.colorScheme.secondary, CircleShape),
+                    .background(EmergencyCrimson),
             )
             Text(
-                text = "TRAILER • ${stringResource(R.string.developer_name)}",
+                text = "CAM-04 • TRAILER • ${stringResource(R.string.developer_name)}",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CryoCyan.copy(alpha = 0.85f),
             )
         }
 
-        // Soft bottom gradient scrim behind cinematic captions
+        // Bottom caption gradient scrim
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(104.dp)
+                .height(106.dp)
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, VoidObsidian.copy(alpha = 0.72f), VoidObsidian),
+                        listOf(Color.Transparent, VoidObsidian.copy(alpha = 0.78f), VoidObsidian),
                     ),
                 ),
         )
 
         Surface(
             onClick = onSkip,
-            shape = RoundedCornerShape(10.dp),
-            color = GlassSlate.copy(alpha = 0.84f),
-            border = BorderStroke(1.dp, GlassHighlight),
+            shape = tacticalShape(8.dp),
+            color = VoidObsidian.copy(alpha = 0.88f),
+            border = BorderStroke(1.dp, CryoCyan.copy(alpha = 0.65f)),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .displayCutoutPadding()
-                .padding(horizontal = 18.dp, vertical = 10.dp)
+                .padding(horizontal = 18.dp, vertical = 8.dp)
                 .heightIn(min = 48.dp)
                 .testTag("skip_trailer_button"),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 18.dp)) {
                 Text(
                     text = stringResource(R.string.menu_skip_trailer),
-                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = ChakraPetchFontFamily,
+                        letterSpacing = 1.6.sp,
+                    ),
+                    color = ClinicalBone,
                 )
             }
         }
@@ -723,17 +827,19 @@ fun TrailerOverlay(
         ) {
             AnimatedContent(
                 targetState = caption.orEmpty(),
-                transitionSpec = { fadeIn(tween(380)) togetherWith fadeOut(tween(240)) },
+                transitionSpec = { fadeIn(tween(340)) togetherWith fadeOut(tween(220)) },
                 label = "trailer_caption",
             ) { text ->
                 if (text.isNotBlank()) {
                     Text(
                         text = text,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            letterSpacing = 2.sp,
+                            fontFamily = ChakraPetchFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.2.sp,
                             shadow = Shadow(VoidObsidian, Offset(0f, 2f), 10f),
                         ),
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = ClinicalBone,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                     )
@@ -744,16 +850,15 @@ fun TrailerOverlay(
             Spacer(Modifier.height(8.dp))
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.55f)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                    .fillMaxWidth(0.58f)
+                    .height(4.dp)
+                    .background(OxidizedIron.copy(alpha = 0.45f)),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progress.coerceIn(0f, 1f))
                         .fillMaxHeight()
-                        .background(Brush.horizontalGradient(listOf(EmergencyCrimson, WarmFilament))),
+                        .background(Brush.horizontalGradient(listOf(EmergencyCrimson, TungstenAmber, CryoCyan))),
                 )
             }
         }

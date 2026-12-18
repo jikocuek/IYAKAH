@@ -1,5 +1,6 @@
 package com.example.game.render
 
+import android.content.res.AssetManager
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -32,6 +33,8 @@ enum class TexId {
     METAL_RUST,
     FABRIC,
     WOOD,
+    KAYKIT_FURNITURE,
+    KAYKIT_DUNGEON,
     GHOST_IDLE,
     GHOST_LUNGE,
     SHADOW_DISC,
@@ -45,7 +48,7 @@ class ProceduralTextures {
 
     private val handles = HashMap<TexId, Int>()
 
-    fun generateAll(resources: Resources) {
+    fun generateAll(resources: Resources, assets: AssetManager? = null) {
         release()
         val wallBmp = loadScaledDrawable(resources, R.drawable.img_tex_wall_1797608438751, 512, 512) ?: makeWallTile()
         val floorBmp = loadScaledDrawable(resources, R.drawable.img_tex_floor_1797608438709, 512, 512) ?: makeFloorTile()
@@ -53,6 +56,9 @@ class ProceduralTextures {
             ?.also { keyOutBlackBackground(it) } ?: makeFallbackGhost()
         val ghostLungeBmp = loadScaledDrawable(resources, R.drawable.img_ghost_lunge_1797608437290, 512, 512)
             ?.also { keyOutBlackBackground(it) } ?: makeFallbackGhost()
+
+        val kayFurnBmp = loadGradedAssetTexture(assets, "models/furniturebits_texture.png", seed = 515, coolShift = 0.06f) ?: makeWood()
+        val kayDungBmp = loadGradedAssetTexture(assets, "models/dungeon_texture.png", seed = 616, coolShift = 0.10f) ?: makeConcrete(base = 0x52, crack = false)
 
         upload(TexId.WALL_TILE, wallBmp, repeat = true)
         upload(TexId.WALL_CONCRETE, makeConcrete(base = 0x4E, crack = true), repeat = true)
@@ -66,6 +72,8 @@ class ProceduralTextures {
         upload(TexId.METAL_RUST, makeRustMetal(), repeat = true)
         upload(TexId.FABRIC, makeFabric(), repeat = true)
         upload(TexId.WOOD, makeWood(), repeat = true)
+        upload(TexId.KAYKIT_FURNITURE, kayFurnBmp, repeat = false)
+        upload(TexId.KAYKIT_DUNGEON, kayDungBmp, repeat = false)
         upload(TexId.GHOST_IDLE, ghostIdleBmp, repeat = false)
         upload(TexId.GHOST_LUNGE, ghostLungeBmp, repeat = false)
         upload(TexId.SHADOW_DISC, makeShadowDisc(), repeat = false)
@@ -73,6 +81,47 @@ class ProceduralTextures {
         upload(TexId.SYMBOL, makeSymbolDecal(), repeat = false)
         upload(TexId.GLASS, makeDirtyGlass(), repeat = false)
         upload(TexId.WHITE, makeSolidWhite(), repeat = false)
+    }
+
+    /** Loads a CC0 asset atlas PNG and applies moody desaturated horror grading + subtle grime noise. */
+    private fun loadGradedAssetTexture(assets: AssetManager?, path: String, seed: Int, coolShift: Float): Bitmap? {
+        if (assets == null) return null
+        return try {
+            val raw = assets.open(path).use { stream ->
+                val opts = BitmapFactory.Options().apply {
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                    inScaled = false
+                }
+                BitmapFactory.decodeStream(stream, null, opts)
+            } ?: return null
+            val bmp = if (raw.isMutable) raw else raw.copy(Bitmap.Config.ARGB_8888, true).also { raw.recycle() }
+            val w = bmp.width; val h = bmp.height
+            val px = IntArray(w * h)
+            bmp.getPixels(px, 0, w, 0, 0, w, h)
+            val rng = Random(seed)
+            for (i in px.indices) {
+                val c = px[i]
+                val a = (c ushr 24) and 0xFF
+                val r = ((c ushr 16) and 0xFF) / 255f
+                val g = ((c ushr 8) and 0xFF) / 255f
+                val b = (c and 0xFF) / 255f
+                val luma = 0.299f * r + 0.587f * g + 0.114f * b
+                // Desaturate + darken + slight surgical teal/ash horror shift
+                val desat = 0.44f
+                val grime = rng.nextFloat() * 0.08f - 0.04f
+                val nr = ((luma * (1f - desat) + r * desat) * 0.72f + grime).coerceIn(0f, 1f)
+                val ng = ((luma * (1f - desat) + g * desat) * (0.74f + coolShift * 0.35f) + grime).coerceIn(0f, 1f)
+                val nb = ((luma * (1f - desat) + b * desat) * (0.76f + coolShift * 0.5f) + grime).coerceIn(0f, 1f)
+                px[i] = (a shl 24) or
+                    ((nr * 255f).toInt() shl 16) or
+                    ((ng * 255f).toInt() shl 8) or
+                    (nb * 255f).toInt()
+            }
+            bmp.setPixels(px, 0, w, 0, 0, w, h)
+            bmp
+        } catch (_: Throwable) {
+            null
+        }
     }
 
     operator fun get(id: TexId): Int = handles[id] ?: 0

@@ -22,8 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.AirlineSeatReclineNormal
@@ -60,15 +59,24 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.BioGreen
-import com.example.ui.theme.GlassHighlight
+import com.example.ui.theme.ChakraPetchFontFamily
+import com.example.ui.theme.ClinicalBone
+import com.example.ui.theme.CryoCyan
+import com.example.ui.theme.CryoDeep
+import com.example.ui.theme.EmergencyCrimson
 import com.example.ui.theme.GlassSlate
+import com.example.ui.theme.OxidizedIron
+import com.example.ui.theme.TungstenAmber
 import com.example.ui.theme.VoidObsidian
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 @Composable
 fun FirstPersonTouchControls(
@@ -94,7 +102,7 @@ fun FirstPersonTouchControls(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        // Full-screen touch-look drag surface (handles whichever pointer touches outside buttons/joystick)
+        // Full-screen touch-look drag surface
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -116,7 +124,7 @@ fun FirstPersonTouchControls(
                 },
         )
 
-        // Bottom-left virtual joystick (landscape thumb ergonomics, cutout & nav-bar safe)
+        // Bottom-left Cryo-Radar Virtual Joystick
         if (!isHiding) {
             VirtualJoystick(
                 sprinting = sprinting,
@@ -129,18 +137,17 @@ fun FirstPersonTouchControls(
             )
         }
 
-        // Bottom-right ergonomic FPS action cluster (all >= 48.dp touch targets)
+        // Bottom-right Chamfered Tactical Action Pads (all >= 48.dp touch targets)
         if (!isHiding) {
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .displayCutoutPadding()
                     .navigationBarsPadding()
                     .padding(end = 20.dp, bottom = 18.dp),
             ) {
-                // Contextual quick-use consumables when health/battery gets low
                 val showMed = medkitCount > 0 && health < 80f
                 val showBat = hasFlashlight && batteryCount > 0 && battery < 45f
                 AnimatedVisibility(
@@ -157,7 +164,7 @@ fun FirstPersonTouchControls(
                                 icon = Icons.Default.MedicalServices,
                                 label = stringResource(R.string.hud_quick_medkit, medkitCount),
                                 contentDescription = stringResource(R.string.cd_quick_medkit),
-                                accent = if (health < 50f) MaterialTheme.colorScheme.secondary else BioGreen,
+                                accent = if (health < 50f) EmergencyCrimson else BioGreen,
                                 onClick = onQuickHeal,
                                 testTag = "quick_medkit_button",
                             )
@@ -167,7 +174,7 @@ fun FirstPersonTouchControls(
                                 icon = Icons.Default.BatteryChargingFull,
                                 label = stringResource(R.string.hud_quick_battery, batteryCount),
                                 contentDescription = stringResource(R.string.cd_quick_battery),
-                                accent = MaterialTheme.colorScheme.primary,
+                                accent = TungstenAmber,
                                 onClick = onQuickRecharge,
                                 testTag = "quick_battery_button",
                             )
@@ -175,20 +182,19 @@ fun FirstPersonTouchControls(
                     }
                 }
 
-                // Flashlight controls row
                 if (hasFlashlight) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Surface(
                             onClick = onToggleBeam,
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (flashlightFocused) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f)
-                            else GlassSlate.copy(alpha = 0.78f),
+                            shape = tacticalShape(8.dp),
+                            color = if (flashlightFocused) CryoDeep.copy(alpha = 0.90f)
+                            else VoidObsidian.copy(alpha = 0.80f),
                             border = BorderStroke(
-                                1.1.dp,
-                                if (flashlightFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.8f),
+                                1.2.dp,
+                                if (flashlightFocused) CryoCyan else OxidizedIron.copy(alpha = 0.85f),
                             ),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
@@ -201,23 +207,26 @@ fun FirstPersonTouchControls(
                                 Icon(
                                     imageVector = Icons.Default.ZoomIn,
                                     contentDescription = stringResource(R.string.cd_beam_mode),
-                                    tint = if (flashlightFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (flashlightFocused) CryoCyan else ClinicalBone.copy(alpha = 0.78f),
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = stringResource(if (flashlightFocused) R.string.hud_beam_focus else R.string.hud_beam_wide),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (flashlightFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = ChakraPetchFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = if (flashlightFocused) CryoCyan else ClinicalBone,
                                 )
                             }
                         }
 
-                        TactileCircleButton(
+                        TactilePadButton(
                             icon = if (flashlightOn) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
                             contentDescription = stringResource(R.string.cd_flashlight),
                             active = flashlightOn,
-                            activeColor = MaterialTheme.colorScheme.primary,
+                            activeColor = TungstenAmber,
                             onClick = onToggleFlashlight,
                             testTag = "flashlight_button",
                             buttonSize = 54.dp,
@@ -225,16 +234,16 @@ fun FirstPersonTouchControls(
                     }
                 }
 
-                // Bottom row: 180° Quick-Turn, Crouch, Sprint (hold)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
+                    val qtShape = CutCornerShape(10.dp)
                     Surface(
                         onClick = onQuickTurn,
-                        shape = CircleShape,
+                        shape = qtShape,
                         color = Color.Transparent,
-                        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
+                        border = BorderStroke(1.2.dp, OxidizedIron.copy(alpha = 0.88f)),
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("quick_turn_button"),
@@ -244,42 +253,48 @@ fun FirstPersonTouchControls(
                             verticalArrangement = Arrangement.Center,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(CircleShape)
+                                .clip(qtShape)
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(GlassSlate.copy(alpha = 0.82f), VoidObsidian.copy(alpha = 0.88f)),
+                                        listOf(GlassSlate.copy(alpha = 0.86f), VoidObsidian.copy(alpha = 0.90f)),
                                     ),
                                 ),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = stringResource(R.string.cd_quick_turn),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = CryoCyan,
                                 modifier = Modifier.size(15.dp),
                             )
                             Text(
                                 text = stringResource(R.string.hud_quick_turn),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, lineHeight = 9.sp, letterSpacing = 0.sp),
-                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = ChakraPetchFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 8.5.sp,
+                                    lineHeight = 9.sp,
+                                    letterSpacing = 0.sp,
+                                ),
+                                color = ClinicalBone,
                             )
                         }
                     }
 
-                    TactileCircleButton(
+                    TactilePadButton(
                         icon = if (crouching) Icons.Default.AirlineSeatReclineNormal else Icons.Default.AccessibilityNew,
                         contentDescription = stringResource(R.string.cd_crouch),
                         active = crouching,
-                        activeColor = MaterialTheme.colorScheme.tertiary,
+                        activeColor = CryoCyan,
                         onClick = onToggleCrouch,
                         testTag = "crouch_button",
                         buttonSize = 52.dp,
                     )
 
-                    TactileHoldButton(
+                    TactileHoldPadButton(
                         icon = Icons.Default.DirectionsRun,
                         contentDescription = stringResource(R.string.cd_sprint),
                         active = sprinting,
-                        activeColor = MaterialTheme.colorScheme.primary,
+                        activeColor = EmergencyCrimson,
                         onHeldChanged = onSprintChanged,
                         testTag = "sprint_button",
                         buttonSize = 58.dp,
@@ -301,9 +316,9 @@ private fun QuickConsumableChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = GlassSlate.copy(alpha = 0.88f),
-        border = BorderStroke(1.25.dp, accent),
+        shape = tacticalShape(8.dp),
+        color = VoidObsidian.copy(alpha = 0.88f),
+        border = BorderStroke(1.3.dp, accent),
         modifier = Modifier
             .heightIn(min = 48.dp)
             .testTag(testTag),
@@ -321,8 +336,8 @@ private fun QuickConsumableChip(
             Spacer(Modifier.width(6.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = ClinicalBone,
             )
         }
     }
@@ -334,17 +349,13 @@ private fun VirtualJoystick(
     onMove: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sizeDp = 122.dp
+    val sizeDp = 124.dp
     val maxRadiusPx = with(LocalDensity.current) { 42.dp.toPx() }
     var knob by remember { mutableStateOf(Offset.Zero) }
     var active by remember { mutableStateOf(false) }
 
-    val ringColor = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)
-    val sprintArcColor = if (sprinting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)
-    val knobColor = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.86f)
-    else MaterialTheme.colorScheme.primary.copy(alpha = 0.58f)
-    val bgColor = MaterialTheme.colorScheme.surface.copy(alpha = if (active) 0.54f else 0.36f)
+    val primary = if (sprinting) EmergencyCrimson else CryoCyan
+    val ringColor = if (active) primary.copy(alpha = 0.72f) else CryoCyan.copy(alpha = 0.30f)
     val cd = stringResource(R.string.cd_joystick)
 
     Box(
@@ -381,76 +392,68 @@ private fun VirtualJoystick(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2f, size.height / 2f)
-            val r = size.minDimension * 0.45f
+            val r = size.minDimension * 0.44f
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(GlassSlate.copy(alpha = if (active) 0.64f else 0.44f), VoidObsidian.copy(alpha = if (active) 0.82f else 0.60f)),
+                    listOf(GlassSlate.copy(alpha = if (active) 0.70f else 0.46f), VoidObsidian.copy(alpha = 0.80f)),
                     center = c,
                     radius = r,
                 ),
                 radius = r,
                 center = c,
             )
+            // Outer radar ring + 12 crisp degree ticks
             drawCircle(color = ringColor, radius = r, center = c, style = Stroke(width = 1.6.dp.toPx()))
-            // Inner guide ring
+            for (i in 0 until 12) {
+                val ang = Math.toRadians(i * 30.0)
+                val inner = r - (if (i % 3 == 0) 9.dp.toPx() else 4.dp.toPx())
+                drawLine(
+                    color = ringColor.copy(alpha = if (i % 3 == 0) 0.85f else 0.35f),
+                    start = Offset(c.x + (cos(ang) * inner).toFloat(), c.y + (sin(ang) * inner).toFloat()),
+                    end = Offset(c.x + (cos(ang) * r).toFloat(), c.y + (sin(ang) * r).toFloat()),
+                    strokeWidth = if (i % 3 == 0) 1.8.dp.toPx() else 1.dp.toPx(),
+                )
+            }
+            // Inner targeting ring
             drawCircle(
                 color = ringColor.copy(alpha = 0.25f),
-                radius = r * 0.55f,
+                radius = r * 0.52f,
                 center = c,
                 style = Stroke(width = 1.dp.toPx()),
             )
-            // Soft outer glow arc when sprinting
-            val arcR = r + 4.dp.toPx()
-            if (sprinting) {
-                drawArc(
-                    color = sprintArcColor.copy(alpha = 0.34f),
-                    startAngle = -130f,
-                    sweepAngle = 80f,
-                    useCenter = false,
-                    topLeft = Offset(c.x - arcR, c.y - arcR),
-                    size = Size(arcR * 2f, arcR * 2f),
-                    style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round),
-                )
-            }
-            // Auto-sprint threshold arc at top
+            // Auto-sprint top arc
+            val arcR = r + 5.dp.toPx()
             drawArc(
-                color = sprintArcColor,
+                color = if (sprinting) EmergencyCrimson else CryoCyan.copy(alpha = 0.40f),
                 startAngle = -126f,
                 sweepAngle = 72f,
                 useCenter = false,
                 topLeft = Offset(c.x - arcR, c.y - arcR),
                 size = Size(arcR * 2f, arcR * 2f),
-                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(width = if (sprinting) 3.5.dp.toPx() else 2.dp.toPx(), cap = StrokeCap.Butt),
             )
-            // Directional cross hairlines
-            val tick = 9.dp.toPx()
-            val inset = 4.dp.toPx()
-            drawLine(ringColor, Offset(c.x, c.y - r + inset), Offset(c.x, c.y - r + inset + tick), strokeWidth = 2f)
-            drawLine(ringColor, Offset(c.x, c.y + r - inset - tick), Offset(c.x, c.y + r - inset), strokeWidth = 2f)
-            drawLine(ringColor, Offset(c.x - r + inset, c.y), Offset(c.x - r + inset + tick, c.y), strokeWidth = 2f)
-            drawLine(ringColor, Offset(c.x + r - inset - tick, c.y), Offset(c.x + r - inset, c.y), strokeWidth = 2f)
-            // 3D radial-gradient thumb knob + glowing core dot
-            val knobCenter = c + knob
-            val knobR = 20.dp.toPx()
+            // Tactical thumb puck
+            val kc = c + knob
+            val kr = 19.dp.toPx()
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(Color.White.copy(alpha = if (active) 0.52f else 0.28f), knobColor, bgColor.copy(alpha = 0.90f)),
-                    center = knobCenter - Offset(knobR * 0.25f, knobR * 0.28f),
-                    radius = knobR * 1.15f,
+                    listOf(primary.copy(alpha = if (active) 0.92f else 0.58f), VoidObsidian.copy(alpha = 0.92f)),
+                    center = kc,
+                    radius = kr,
                 ),
-                radius = knobR,
-                center = knobCenter,
+                radius = kr,
+                center = kc,
             )
             drawCircle(
-                color = GlassHighlight,
-                radius = knobR,
-                center = knobCenter,
-                style = Stroke(width = 1.4.dp.toPx()),
+                color = primary.copy(alpha = if (active) 0.95f else 0.65f),
+                radius = kr,
+                center = kc,
+                style = Stroke(width = 1.6.dp.toPx()),
             )
             drawCircle(
-                color = if (active) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.42f),
-                radius = 3.2.dp.toPx(),
-                center = knobCenter,
+                color = ClinicalBone,
+                radius = 3.dp.toPx(),
+                center = kc,
             )
         }
     }
@@ -462,7 +465,7 @@ private fun clampOffset(o: Offset, maxR: Float): Offset {
 }
 
 @Composable
-private fun TactileCircleButton(
+private fun TactilePadButton(
     icon: ImageVector,
     contentDescription: String,
     active: Boolean,
@@ -471,11 +474,15 @@ private fun TactileCircleButton(
     testTag: String,
     buttonSize: Dp = 54.dp,
 ) {
+    val shape = CutCornerShape(11.dp)
     Surface(
         onClick = onClick,
-        shape = CircleShape,
+        shape = shape,
         color = Color.Transparent,
-        border = BorderStroke(if (active) 1.75.dp else 1.25.dp, if (active) activeColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
+        border = BorderStroke(
+            if (active) 1.8.dp else 1.25.dp,
+            if (active) activeColor else OxidizedIron.copy(alpha = 0.88f),
+        ),
         modifier = Modifier
             .size(buttonSize)
             .testTag(testTag),
@@ -484,13 +491,13 @@ private fun TactileCircleButton(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(CircleShape)
+                .clip(shape)
                 .background(
-                    Brush.radialGradient(
+                    Brush.verticalGradient(
                         if (active) {
-                            listOf(activeColor.copy(alpha = 0.36f), GlassSlate.copy(alpha = 0.86f))
+                            listOf(activeColor.copy(alpha = 0.34f), VoidObsidian.copy(alpha = 0.88f))
                         } else {
-                            listOf(GlassSlate.copy(alpha = 0.80f), VoidObsidian.copy(alpha = 0.88f))
+                            listOf(GlassSlate.copy(alpha = 0.84f), VoidObsidian.copy(alpha = 0.90f))
                         },
                     ),
                 ),
@@ -498,7 +505,7 @@ private fun TactileCircleButton(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = if (active) activeColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
+                tint = if (active) activeColor else ClinicalBone.copy(alpha = 0.86f),
                 modifier = Modifier.size(23.dp),
             )
         }
@@ -506,7 +513,7 @@ private fun TactileCircleButton(
 }
 
 @Composable
-private fun TactileHoldButton(
+private fun TactileHoldPadButton(
     icon: ImageVector,
     contentDescription: String,
     active: Boolean,
@@ -515,10 +522,14 @@ private fun TactileHoldButton(
     testTag: String,
     buttonSize: Dp = 58.dp,
 ) {
+    val shape = CutCornerShape(12.dp)
     Surface(
-        shape = CircleShape,
+        shape = shape,
         color = Color.Transparent,
-        border = BorderStroke(if (active) 1.85.dp else 1.35.dp, if (active) activeColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
+        border = BorderStroke(
+            if (active) 2.dp else 1.35.dp,
+            if (active) activeColor else OxidizedIron.copy(alpha = 0.88f),
+        ),
         modifier = Modifier
             .size(buttonSize)
             .testTag(testTag)
@@ -545,13 +556,13 @@ private fun TactileHoldButton(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(CircleShape)
+                .clip(shape)
                 .background(
-                    Brush.radialGradient(
+                    Brush.verticalGradient(
                         if (active) {
-                            listOf(activeColor.copy(alpha = 0.40f), GlassSlate.copy(alpha = 0.86f))
+                            listOf(activeColor.copy(alpha = 0.42f), VoidObsidian.copy(alpha = 0.88f))
                         } else {
-                            listOf(GlassSlate.copy(alpha = 0.80f), VoidObsidian.copy(alpha = 0.88f))
+                            listOf(GlassSlate.copy(alpha = 0.84f), VoidObsidian.copy(alpha = 0.90f))
                         },
                     ),
                 ),
@@ -559,7 +570,7 @@ private fun TactileHoldButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (active) activeColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
+                tint = if (active) activeColor else ClinicalBone.copy(alpha = 0.88f),
                 modifier = Modifier.size(25.dp),
             )
         }
