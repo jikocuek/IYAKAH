@@ -10,10 +10,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -23,7 +27,10 @@ import com.example.data.EndingType
 import com.example.game.model.ActiveOverlay
 import com.example.game.model.GameScreen
 import com.example.game.model.HospitalLore
+import com.example.game.model.ScareVariant
 import com.example.ui.GameViewModel
+import com.example.ui.components.FpsOverlayBadge
+import com.example.ui.components.JumpscareOverlay
 import com.example.ui.components.PostProcessOverlay
 import com.example.ui.screens.ConfirmNewGameOverlay
 import com.example.ui.screens.ControlsOverlay
@@ -110,6 +117,7 @@ private fun HorrorEscapeApp(
     val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val showStudioIntro by viewModel.showStudioIntro.collectAsStateWithLifecycle()
+    val fps by viewModel.fps.collectAsStateWithLifecycle()
 
     BackHandler(enabled = showStudioIntro || overlay != ActiveOverlay.NONE || hud.screen != GameScreen.MAIN_MENU) {
         if (showStudioIntro) {
@@ -186,6 +194,9 @@ private fun HorrorEscapeApp(
                 onOpenInventory = { viewModel.openOverlay(ActiveOverlay.INVENTORY) },
                 onOpenMap = { viewModel.openOverlay(ActiveOverlay.MAP) },
                 onPause = { viewModel.setPaused(true) },
+                showFps = settings.showFps,
+                fps = fps.fps,
+                frameMs = fps.frameMs,
             )
             GameScreen.PAUSED -> if (overlay == ActiveOverlay.NONE) {
                 PauseMenuOverlay(
@@ -216,6 +227,19 @@ private fun HorrorEscapeApp(
                 onMainMenu = viewModel::returnToMainMenu,
             )
         }
+
+        // Photorealistic lethal jumpscare & dynamic micro-scare overlay (covers HUD and trailer climax)
+        JumpscareOverlay(
+            isFatal = hud.screen == GameScreen.JUMPSCARE,
+            fatalProgress = hud.jumpscareProgress,
+            fatalVariant = hud.jumpscareVariant,
+            microVariant = if (hud.screen == GameScreen.PLAYING || hud.screen == GameScreen.TRAILER) {
+                hud.microScareVariant
+            } else {
+                ScareVariant.NONE
+            },
+            microProgress = hud.microScareProgress,
+        )
 
         // Modal overlays
         when (overlay) {
@@ -271,6 +295,25 @@ private fun HorrorEscapeApp(
                 onCancel = viewModel::closeOverlay,
             )
             ActiveOverlay.NONE -> Unit
+        }
+
+        // Floating real-time FPS telemetry pill on Menu, Trailer, Pause, Game Over & Ending
+        if (settings.showFps && !showStudioIntro && hud.screen != GameScreen.PLAYING && hud.screen != GameScreen.JUMPSCARE) {
+            FpsOverlayBadge(
+                fps = fps.fps,
+                frameMs = fps.frameMs,
+                modifier = if (hud.screen == GameScreen.TRAILER) {
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .displayCutoutPadding()
+                        .padding(start = 18.dp, bottom = 60.dp)
+                } else {
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .displayCutoutPadding()
+                        .padding(top = 56.dp, end = 26.dp)
+                },
+            )
         }
 
         // Skippable jiko studio intro splash over live 3D lobby

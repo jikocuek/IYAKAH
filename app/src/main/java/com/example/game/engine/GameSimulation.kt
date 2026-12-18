@@ -15,10 +15,13 @@ import com.example.game.model.ItemIds
 import com.example.game.model.LockType
 import com.example.game.model.MonsterEntity
 import com.example.game.model.MonsterState
+import com.example.game.model.PhantomApparition
 import com.example.game.model.PickupKind
 import com.example.game.model.PlayerState
+import com.example.game.model.ScareVariant
 import com.example.game.model.SilhouetteProp
 import com.example.game.model.SoundEvent
+import com.example.game.model.TileType
 import com.example.game.model.StealthLevel
 import com.example.game.model.SubtitleLine
 import com.example.game.model.SurfaceType
@@ -67,6 +70,7 @@ class GameSimulation(
     val player = PlayerState()
     val monster = MonsterEntity()
     val silhouette = SilhouetteProp()
+    val phantom = PhantomApparition()
 
     var missionIndex: Int = 1
         private set
@@ -124,6 +128,19 @@ class GameSimulation(
     private var quickTurnRemaining: Float = 0f
     private var lastMonsterSawPlayer: Boolean = false
 
+    // Dynamic unpredictable Scare Director state
+    private val scareRng = Random(System.nanoTime() xor 0x5A3C91L)
+    private var scareCooldown: Float = 26f
+    private var flashlightOffSec: Float = 0f
+    private var lastArea: AreaId = AreaId.PATIENT_ROOM_104
+    private var lastScareVariant: ScareVariant = ScareVariant.NONE
+    private var jumpscareVariant: ScareVariant = ScareVariant.FACE_LUNGE
+    private var jumpscareDuration: Float = JUMPSCARE_DURATION
+    private var microScareVariant: ScareVariant = ScareVariant.NONE
+    private var microScareTimer: Float = 0f
+    private var microScareDuration: Float = 0.45f
+    private var trailerStingerPlayed: Boolean = false
+
     // Live player input (updated from Compose touch thread)
     @Volatile var inputMoveX: Float = 0f // -1 left, +1 right
     @Volatile var inputMoveY: Float = 0f // -1 back, +1 forward
@@ -148,7 +165,7 @@ class GameSimulation(
         private set
 
     companion object {
-        const val TRAILER_DURATION = 18.0f
+        const val TRAILER_DURATION = 29.0f
         const val JUMPSCARE_DURATION = 1.45f
         private const val WALK_SPEED = 3.25f
         private const val SPRINT_SPEED = 5.35f
@@ -175,6 +192,9 @@ class GameSimulation(
         inputSprintHeld = false
         map.resetDynamicState()
         silhouette.active = false
+        phantom.active = false
+        microScareVariant = ScareVariant.NONE
+        microScareTimer = 0f
         monster.active = false
         updateMenuCamera()
     }
@@ -183,10 +203,17 @@ class GameSimulation(
         screen = GameScreen.TRAILER
         overlay = ActiveOverlay.NONE
         trailerTime = 0f
+        trailerStingerPlayed = false
         powerRestored = false
+        blackoutTimer = 0f
+        blackoutFlash = 0f
+        emergencyOverrideTimer = 0f
+        cameraShake = 0f
+        phantom.active = false
+        microScareVariant = ScareVariant.NONE
+        microScareTimer = 0f
         map.resetDynamicState()
-        // Open a couple doors for unobstructed sweeping trailer camera
-        for (id in listOf(DoorIds.ROOM_104, DoorIds.EMERGENCY, DoorIds.OR_FROM_ER)) {
+        for (id in listOf(DoorIds.ROOM_104, DoorIds.EMERGENCY, DoorIds.OR_FROM_ER, DoorIds.LAB_NORTH, DoorIds.LAB_VAULT)) {
             map.doorsById[id]?.apply { unlocked = true; isOpen = true; openAmount = 1f }
         }
         monster.active = true
@@ -252,6 +279,15 @@ class GameSimulation(
         monster.attackCooldown = 0f
 
         silhouette.active = false
+        phantom.active = false
+        scareCooldown = 22f + scareRng.nextFloat() * 20f
+        flashlightOffSec = 0f
+        lastArea = AreaId.PATIENT_ROOM_104
+        lastScareVariant = ScareVariant.NONE
+        microScareVariant = ScareVariant.NONE
+        microScareTimer = 0f
+        jumpscareVariant = ScareVariant.FACE_LUNGE
+        jumpscareDuration = JUMPSCARE_DURATION
         tension = 0f
         damageFlash = 0f
         blackoutFlash = 0f
@@ -413,9 +449,14 @@ class GameSimulation(
                 pushSubtitle("Baterai habis. Gunakan Baterai Litium dari Inventaris.", true, 2.8f)
                 return
             }
-            player.flashlightOn = !player.flashlightOn
+            val turningOn = !player.flashlightOn
+            player.flashlightOn = turningOn
             callbacks?.onSound(SoundEvent.FLASHLIGHT_CLICK)
             callbacks?.onHaptic(1)
+            if (turningOn && flashlightOffSec > 4.0f) {
+                maybeTriggerScare(chance = 0.38f, allowCorridor = true, allowFace = true)
+            }
+            if (turningOn) flashlightOffSec = 0f
         }
     }
 
@@ -499,6 +540,7 @@ class GameSimulation(
             seenEnteringHiding = false
             callbacks?.onSound(SoundEvent.DOOR_CREAK, player.x, player.z, 0.55f)
             callbacks?.onHaptic(1)
+            maybeTriggerScare(chance = 0.28f, allowCorridor = true, allowFace = true)
             return
         }
 
@@ -654,6 +696,9 @@ class GameSimulation(
         noiseLevel = max(noiseLevel, if (player.crouching) 0.25f else 0.58f)
         if (monster.active && hypot(monster.x - dx, monster.z - dz) < 11f && !player.crouching) {
             alertMonsterTo(dx, dz)
+        }
+        if (door.isOpen) {
+            maybeTriggerScare(chance = 0.20f, allowCorridor = true, allowFace = true)
         }
     }
 
@@ -910,6 +955,9 @@ class GameSimulation(
             GameScreen.MAIN_MENU -> updateMenuCamera()
             GameScreen.TRAILER -> {
                 trailerTime += dt
+                updateScareTimers(dt)
+                cameraShake = (cameraShake - dt * 1.9f).coerceAtLeast(0f)
+                blackoutFlash = (blackoutFlash - dt * 1.8f).coerceAtLeast(0f)
                 if (trailerTime >= TRAILER_DURATION) {
                     stageMainMenu()
                 } else {
@@ -918,13 +966,13 @@ class GameSimulation(
             }
             GameScreen.JUMPSCARE -> {
                 jumpscareTimer += dt
-                monster.animTime += dt * 4.5f
+                monster.animTime += dt * 4.8f
                 cameraShake = 1.0f
                 tension = 1.0f
                 val fx = sin(player.yaw)
                 val fz = -cos(player.yaw)
-                monster.x = player.x + fx * 0.92f
-                monster.z = player.z + fz * 0.92f
+                monster.x = player.x + fx * 0.90f
+                monster.z = player.z + fz * 0.90f
                 monster.yaw = atan2(-fx, fz)
                 camX = player.x + sin(worldTime * 68f) * 0.06f
                 camY = 1.66f + cos(worldTime * 74f) * 0.05f
@@ -932,7 +980,7 @@ class GameSimulation(
                 camYaw = player.yaw + sin(worldTime * 51f) * 0.12f
                 camPitch = 0.06f + sin(worldTime * 62f) * 0.10f
                 camRoll = sin(worldTime * 43f) * 0.18f
-                if (jumpscareTimer >= JUMPSCARE_DURATION) {
+                if (jumpscareTimer >= jumpscareDuration) {
                     screen = GameScreen.GAME_OVER
                     damageFlash = 0.85f
                     cameraShake = 0f
@@ -946,6 +994,7 @@ class GameSimulation(
                     updateFlashlight(dt)
                     updateMonster(dt)
                     updateSilhouette(dt)
+                    updateScareTimers(dt)
                     updateEventsAndMissions(dt)
                     updateAtmosphere(dt)
                     updateSubtitles(dt)
@@ -959,7 +1008,6 @@ class GameSimulation(
 
     private fun updateMenuCamera() {
         val t = worldTime
-        // Offset yaw slightly left so the wheelchair, blood trail & distant silhouette frame the open right side of landscape menu
         camX = map.menuCamPos.first + sin(t * 0.28f) * 0.34f
         camY = map.menuCamPos.second + sin(t * 0.72f) * 0.032f
         camZ = map.menuCamPos.third + cos(t * 0.21f) * 0.24f
@@ -971,50 +1019,85 @@ class GameSimulation(
     private fun updateTrailerCamera() {
         val t = trailerTime
         when {
-            t < 4.0f -> {
-                val u = t / 4.0f
+            // 0.0-5.0s: "Aku tidak ingat... bagaimana bisa terbangun di sini."
+            t < 5.0f -> {
+                val u = t / 5.0f
                 camX = lerp(HospitalMap.wx(2.0f), HospitalMap.wx(3.2f), u)
-                camY = 1.55f + sin(t * 1.4f) * 0.03f
-                camZ = lerp(HospitalMap.wz(3.6f), HospitalMap.wz(2.3f), u)
-                camYaw = lerp(0.4f, 1.15f, u)
+                camY = 1.54f + sin(t * 1.3f) * 0.03f
+                camZ = lerp(HospitalMap.wz(3.6f), HospitalMap.wz(2.2f), u)
+                camYaw = lerp(0.35f, 1.12f, u)
                 camPitch = -0.05f
+                tension = 0.14f
             }
-            t < 8.0f -> {
-                val u = (t - 4.0f) / 4.0f
-                camX = lerp(HospitalMap.wx(3.0f), HospitalMap.wx(16.0f), u)
+            // 5.0-9.5s: "...di tempat yang seharusnya sudah ditutup bertahun-tahun lalu."
+            t < 9.5f -> {
+                val u = (t - 5.0f) / 4.5f
+                camX = lerp(HospitalMap.wx(3.0f), HospitalMap.wx(15.5f), u)
                 camY = 1.58f
-                camZ = HospitalMap.wz(7.0f) + sin(t * 0.8f) * 0.25f
-                camYaw = (PI / 2.0).toFloat() + sin(t * 0.7f) * 0.08f
+                camZ = HospitalMap.wz(7.0f) + sin(t * 0.9f) * 0.22f
+                camYaw = (PI / 2.0).toFloat() + sin(t * 0.8f) * 0.08f
                 camPitch = 0.0f
+                tension = 0.30f
             }
-            t < 11.5f -> {
-                val u = (t - 8.0f) / 3.5f
+            // 9.5-14.0s: "Listrik mati. Semua pintu... terkunci dari luar."
+            t < 14.0f -> {
+                val u = (t - 9.5f) / 4.5f
                 camX = lerp(HospitalMap.wx(24.4f), HospitalMap.wx(26.6f), u)
                 camY = 1.72f
                 camZ = lerp(HospitalMap.wz(3.9f), HospitalMap.wz(1.8f), u)
-                camYaw = lerp(0.55f, -0.5f, u)
+                camYaw = lerp(0.55f, -0.52f, u)
                 camPitch = -0.14f
+                tension = 0.46f
             }
-            t < 14.8f -> {
-                val u = (t - 11.5f) / 3.3f
-                camX = lerp(HospitalMap.wx(20.0f), HospitalMap.wx(25.0f), u)
+            // 14.0-16.8s: "Jangan menoleh. Tahan napasmu."
+            t < 16.8f -> {
+                val u = (t - 14.0f) / 2.8f
+                camX = lerp(HospitalMap.wx(20.2f), HospitalMap.wx(24.8f), u)
                 camY = 1.62f
+                camZ = lerp(HospitalMap.wz(11.4f), HospitalMap.wz(11.5f), u)
+                camYaw = (PI / 2.0).toFloat() + sin(t * 1.1f) * 0.10f
+                camPitch = 0.02f
+                tension = 0.64f
+            }
+            // 16.8-21.3s: "Mereka menyembunyikan sesuatu di bawah sini—dan sekarang ia bebas!"
+            t < 21.3f -> {
+                val u = (t - 16.8f) / 4.5f
+                camX = lerp(HospitalMap.wx(20.0f), HospitalMap.wx(25.2f), u)
+                camY = 1.60f
                 camZ = HospitalMap.wz(22.0f)
                 camYaw = -(PI / 2.0).toFloat()
                 camPitch = 0.0f
+                emergencyOverrideTimer = 1.0f
+                tension = 0.84f
             }
+            // 21.3-29.0s: Scream climax (21.55s) + blackout silence + "Horror Escape 3D... kabur, atau mati."
             else -> {
-                val u = ((t - 14.8f) / 3.2f).coerceIn(0f, 1f)
+                val u = ((t - 21.3f) / 7.7f).coerceIn(0f, 1f)
+                emergencyOverrideTimer = 1.0f
+                tension = 0.98f
+                monster.state = if (t >= 21.35f) MonsterState.CHASE else MonsterState.IDLE
+                monster.animTime += 0.048f
                 camX = HospitalMap.wx(4.9f)
-                camY = 1.52f
-                camZ = lerp(HospitalMap.wz(13.2f), HospitalMap.wz(9.2f), u)
+                camY = 1.54f
+                camZ = lerp(HospitalMap.wz(12.8f), HospitalMap.wz(8.4f), u)
                 camYaw = 0f
-                camPitch = 0.04f
-                monster.animTime += 0.03f
-                if (u > 0.78f && u < 0.84f) cameraShake = 0.5f
+                camPitch = 0.05f
+                if (!trailerStingerPlayed && t >= 21.55f) {
+                    trailerStingerPlayed = true
+                    triggerMicroScare(ScareVariant.GLITCH_SNAP, 0.90f, playStinger = true)
+                    cameraShake = 0.90f
+                    blackoutFlash = 0.68f
+                }
+                // Hold cinematic dark blackout behind the title reveal from 22.8s onward
+                if (t >= 22.8f) {
+                    val fadeAmt = ((t - 22.8f) / 0.9f).coerceIn(0f, 1f)
+                    blackoutFlash = maxOf(blackoutFlash, lerp(0.55f, 0.94f, fadeAmt))
+                }
             }
         }
-        camRoll = sin(t * 0.6f) * 0.015f
+        val shakeX = if (cameraShake > 0f) sin(worldTime * 57f) * 0.04f * cameraShake else 0f
+        camX += shakeX
+        camRoll = sin(t * 0.6f) * 0.015f + (if (cameraShake > 0f) sin(worldTime * 49f) * 0.06f * cameraShake else 0f)
     }
 
     private fun updateDoors(dt: Float) {
@@ -1049,6 +1132,9 @@ class GameSimulation(
             val turnStep = min(quickTurnRemaining, dt * 12.6f)
             player.yaw = normalizeAngle(player.yaw + turnStep)
             quickTurnRemaining -= turnStep
+            if (quickTurnRemaining <= 0f) {
+                maybeTriggerScare(chance = 0.34f, allowCorridor = true, allowFace = true)
+            }
         }
         player.yaw = normalizeAngle(player.yaw + dyaw)
         player.pitch = (player.pitch + dpitch).coerceIn(-1.12f, 1.12f)
@@ -1158,8 +1244,10 @@ class GameSimulation(
     private fun updateFlashlight(dt: Float) {
         if (!player.hasFlashlight || !player.flashlightOn) {
             player.flashlightFlicker = 0f
+            if (player.hasFlashlight) flashlightOffSec += dt
             return
         }
+        flashlightOffSec = 0f
         val drain = if (player.flashlightFocused) 1.05f else 0.62f // ~2.5 min per full battery + 7 pickups
         player.battery = (player.battery - drain * dt).coerceAtLeast(0f)
         if (player.battery <= 0f) {
@@ -1359,11 +1447,20 @@ class GameSimulation(
         if (player.health <= 0f) {
             screen = GameScreen.JUMPSCARE
             jumpscareTimer = 0f
+            microScareVariant = ScareVariant.NONE
+            phantom.active = false
+            val variants = arrayOf(ScareVariant.FACE_LUNGE, ScareVariant.GLITCH_SNAP, ScareVariant.DOUBLE_FLASH)
+            jumpscareVariant = variants[scareRng.nextInt(variants.size)]
+            jumpscareDuration = 1.28f + scareRng.nextFloat() * 0.44f
             callbacks?.onSound(SoundEvent.JUMPSCARE, volume = 1f)
             callbacks?.onHaptic(3)
         } else {
             callbacks?.onSound(SoundEvent.HURT, volume = 0.95f)
             callbacks?.onHaptic(3)
+            if (scareRng.nextFloat() < 0.48f) {
+                val hitVar = if (scareRng.nextBoolean()) ScareVariant.GLITCH_SNAP else ScareVariant.SIDE_PEEK_RIGHT
+                triggerMicroScare(hitVar, 0.36f, playStinger = true)
+            }
             pushSubtitle("Ia mencakarmu! Cepat lari atau bersembunyi!", true, 2.8f)
         }
     }
@@ -1412,9 +1509,141 @@ class GameSimulation(
         if (silhouette.timer <= 0f) silhouette.active = false
     }
 
+    private fun updateScareTimers(dt: Float) {
+        if (microScareVariant != ScareVariant.NONE) {
+            microScareTimer += dt
+            if (microScareTimer >= microScareDuration) {
+                microScareVariant = ScareVariant.NONE
+                microScareTimer = 0f
+            }
+        }
+        if (phantom.active) {
+            phantom.timer += dt
+            val d = hypot(phantom.x - player.x, phantom.z - player.z)
+            if (phantom.timer >= phantom.duration || (screen == GameScreen.PLAYING && d < 1.9f)) {
+                phantom.active = false
+            }
+        }
+        if (screen == GameScreen.PLAYING) {
+            scareCooldown -= dt
+            if (scareCooldown <= -4f && tension < 0.35f) {
+                val lullChance = if (scareCooldown < -26f) 1f else dt * 0.085f
+                maybeTriggerScare(chance = lullChance, allowCorridor = true, allowFace = true)
+            }
+        }
+    }
+
+    private fun triggerMicroScare(variant: ScareVariant, duration: Float, playStinger: Boolean) {
+        microScareVariant = variant
+        microScareTimer = 0f
+        microScareDuration = duration
+        if (playStinger) {
+            callbacks?.onSound(SoundEvent.STINGER, volume = 0.92f)
+        }
+    }
+
+    private fun maybeTriggerScare(chance: Float, allowCorridor: Boolean, allowFace: Boolean) {
+        if (screen != GameScreen.PLAYING || overlay != ActiveOverlay.NONE) return
+        if (elapsedSeconds < 18f || !player.hasFlashlight || missionIndex < 3) return
+        if (scareCooldown > 0f || microScareVariant != ScareVariant.NONE || phantom.active) return
+        if (blackoutTimer > 0f || monster.state == MonsterState.CHASE || monster.state == MonsterState.ATTACK) return
+        if (scareRng.nextFloat() >= chance) return
+
+        // 26% chance of audio-only directional fakeout behind the player so scares stay truly unpredictable
+        if (scareRng.nextFloat() < 0.26f) {
+            val bx = player.x - sin(player.yaw) * 2.5f + (scareRng.nextFloat() - 0.5f) * 1.4f
+            val bz = player.z + cos(player.yaw) * 2.5f + (scareRng.nextFloat() - 0.5f) * 1.4f
+            val ev = if (scareRng.nextBoolean()) SoundEvent.WHISPER else SoundEvent.MONSTER_STEP
+            callbacks?.onSound(ev, bx, bz, 0.90f)
+            tension = max(tension, 0.42f)
+            scareCooldown = if (monster.active) 9f + scareRng.nextFloat() * 11f else 15f + scareRng.nextFloat() * 15f
+            return
+        }
+
+        val candidates = ArrayList<ScareVariant>(5)
+        if (allowCorridor) candidates += ScareVariant.CORRIDOR_FLASH
+        if (allowFace) {
+            candidates += ScareVariant.SIDE_PEEK_LEFT
+            candidates += ScareVariant.SIDE_PEEK_RIGHT
+            candidates += ScareVariant.GLITCH_SNAP
+            if (monster.active) candidates += ScareVariant.DOUBLE_FLASH
+        }
+        if (candidates.isEmpty()) return
+        val filtered = if (candidates.size > 1) candidates.filter { it != lastScareVariant } else candidates
+        var chosen = filtered[scareRng.nextInt(filtered.size)]
+
+        if (chosen == ScareVariant.CORRIDOR_FLASH) {
+            if (!spawnCorridorPhantom()) {
+                chosen = if (scareRng.nextBoolean()) ScareVariant.SIDE_PEEK_LEFT else ScareVariant.SIDE_PEEK_RIGHT
+            }
+        }
+
+        when (chosen) {
+            ScareVariant.CORRIDOR_FLASH -> {
+                blackoutTimer = 0.42f
+                cameraShake = 0.28f
+                tension = max(tension, 0.58f)
+                callbacks?.onSound(if (scareRng.nextBoolean()) SoundEvent.STINGER else SoundEvent.WHISPER, phantom.x, phantom.z, 0.95f)
+                callbacks?.onHaptic(1)
+            }
+            ScareVariant.SIDE_PEEK_LEFT, ScareVariant.SIDE_PEEK_RIGHT -> {
+                triggerMicroScare(chosen, 0.34f + scareRng.nextFloat() * 0.18f, playStinger = true)
+                cameraShake = 0.42f
+                tension = max(tension, 0.62f)
+                callbacks?.onHaptic(2)
+            }
+            ScareVariant.GLITCH_SNAP -> {
+                triggerMicroScare(chosen, 0.28f + scareRng.nextFloat() * 0.16f, playStinger = true)
+                blackoutFlash = 0.42f
+                cameraShake = 0.50f
+                tension = max(tension, 0.68f)
+                callbacks?.onHaptic(2)
+            }
+            ScareVariant.DOUBLE_FLASH -> {
+                triggerMicroScare(chosen, 0.52f + scareRng.nextFloat() * 0.16f, playStinger = true)
+                blackoutFlash = 0.50f
+                cameraShake = 0.62f
+                tension = max(tension, 0.74f)
+                callbacks?.onHaptic(3)
+            }
+            else -> Unit
+        }
+        lastScareVariant = chosen
+        scareCooldown = if (monster.active) {
+            13f + scareRng.nextFloat() * 19f
+        } else {
+            22f + scareRng.nextFloat() * 24f
+        }
+    }
+
+    private fun spawnCorridorPhantom(): Boolean {
+        val fx = sin(player.yaw)
+        val fz = -cos(player.yaw)
+        for (dist in floatArrayOf(6.2f, 4.9f, 3.8f)) {
+            val px = player.x + fx * dist
+            val pz = player.z + fz * dist
+            val tile = map.getTile(HospitalMap.toCell(px), HospitalMap.toCell(pz))
+            if (tile == TileType.FLOOR && map.hasLineOfSight(player.x, player.z, px, pz, dist + 0.5f)) {
+                phantom.active = true
+                phantom.x = px
+                phantom.z = pz
+                phantom.yaw = atan2(-fx, fz)
+                phantom.timer = 0f
+                phantom.duration = 0.55f + scareRng.nextFloat() * 0.38f
+                phantom.useLunge = scareRng.nextFloat() < 0.42f
+                return true
+            }
+        }
+        return false
+    }
+
     private fun updateEventsAndMissions(dt: Float) {
         val area = map.getArea(player.x, player.z)
         visitedAreas += area
+        if (area != lastArea) {
+            lastArea = area
+            maybeTriggerScare(chance = 0.26f, allowCorridor = true, allowFace = true)
+        }
 
         // Mission 1: Wake up -> once blink clears and player moves/looks slightly
         if (missionIndex == 1 && (player.movedDistance > 1.2f || elapsedSeconds > 5.0f)) {
@@ -1692,7 +1921,13 @@ class GameSimulation(
             damageFlash = damageFlash,
             blackoutFlash = blackoutFlash,
             wakeFade = wakeFade,
-            jumpscareProgress = (jumpscareTimer / JUMPSCARE_DURATION).coerceIn(0f, 1f),
+            jumpscareProgress = (jumpscareTimer / jumpscareDuration.coerceAtLeast(0.1f)).coerceIn(0f, 1f),
+            jumpscareVariant = jumpscareVariant,
+            jumpscareIntensity = if (screen == GameScreen.JUMPSCARE) 1f else 0f,
+            microScareVariant = microScareVariant,
+            microScareProgress = if (microScareVariant != ScareVariant.NONE) {
+                (microScareTimer / microScareDuration.coerceAtLeast(0.1f)).coerceIn(0f, 1f)
+            } else 0f,
             heartbeatPulse = heartbeatPulse,
             interactPrompt = currentInteract,
             subtitle = currentSubtitle?.text,

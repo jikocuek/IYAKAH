@@ -47,6 +47,9 @@ object HospitalShaders {
         uniform float uWetness;
         uniform float uEmissive;
         uniform float uAlphaCutoff;
+        uniform float uAlphaMul;
+        uniform float uGhostMode;
+        uniform float uRimBoost;
 
         // Flashlight spotlight
         uniform vec3 uFlashPos;
@@ -68,7 +71,8 @@ object HospitalShaders {
 
         void main() {
             vec4 tex = texture2D(uTexture, vTexCoord);
-            if (tex.a < uAlphaCutoff) discard;
+            float finalAlpha = tex.a * uAlphaMul;
+            if (finalAlpha < uAlphaCutoff) discard;
 
             vec3 albedo = tex.rgb * vColor;
             vec3 toCam = uCamPos - vWorldPos;
@@ -80,19 +84,23 @@ object HospitalShaders {
                 lit = albedo * uEmissive;
             } else {
                 vec3 N = normalize(vNormal);
+                float isGhost = step(0.5, uGhostMode);
                 // Ambient base plus subtle hemisphere sky/floor bounce
                 float hemi = 0.5 + 0.5 * N.y;
-                lit = albedo * (uAmbientColor * (0.68 + 0.32 * hemi));
+                lit = albedo * (uAmbientColor * (0.68 + 0.32 * hemi + isGhost * 0.48));
 
-                // Wet puddle mask derived from texture green/blue luminance + world variation
+                // Wet puddle mask + subtle micro-contrast from world variation
                 float puddle = uWetness * smoothstep(0.28, 0.65,
                     0.5 + 0.28 * sin(vWorldPos.x * 1.9 + vWorldPos.z * 1.3)
                         + 0.22 * cos(vWorldPos.x * 3.1 - vWorldPos.z * 2.4));
-                float specPow = mix(uShininess, 72.0, puddle);
-                float fresnel = pow(max(0.001, 1.0 - max(0.0, dot(N, V))), 3.0);
-                float specScale = uSpecStrength + puddle * (0.72 + 0.55 * fresnel);
+                float texLuma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+                float microGrain = mix(1.0, 0.88 + 0.24 * texLuma, 0.32 * (1.0 - isGhost));
+                float specPow = mix(uShininess, 84.0, puddle);
+                float ndotv = max(0.0, dot(N, V));
+                float fresnel = pow(max(0.001, 1.0 - ndotv), 3.0);
+                float specScale = (uSpecStrength + puddle * (0.78 + 0.58 * fresnel)) * microGrain;
 
-                // Handheld flashlight spotlight with smooth cone & realistic lens ring falloff
+                // Handheld flashlight spotlight with smooth cone & realistic hotspot lens ring
                 if (uFlashIntensity > 0.005) {
                     vec3 toFrag = vWorldPos - uFlashPos;
                     float fDist = length(toFrag);
@@ -100,12 +108,12 @@ object HospitalShaders {
                     float theta = dot(-L, uFlashDir);
                     float spot = clamp((theta - uFlashOuterCos) / max(uFlashInnerCos - uFlashOuterCos, 0.001), 0.0, 1.0);
                     spot = spot * spot * (3.0 - 2.0 * spot);
-                    // Subtle warm hotspot ring
-                    float hotspot = 1.0 + 0.28 * smoothstep(uFlashInnerCos, 0.996, theta);
-                    float atten = 1.0 / (1.0 + 0.095 * fDist + 0.024 * fDist * fDist);
+                    float hotspot = 1.0 + 0.32 * smoothstep(uFlashInnerCos, 0.996, theta);
+                    float atten = 1.0 / (1.0 + 0.09 * fDist + 0.022 * fDist * fDist);
                     float ndotl = max(0.0, dot(N, L));
-                    // Gentle soft wrap on rough walls so edges remain readable
-                    float wrap = max(0.0, (dot(N, L) + 0.14) / 1.14);
+                    // Softer wrap on ghost billboard so she catches the flashlight beam naturally
+                    float wrapBias = mix(0.14, 0.55, isGhost);
+                    float wrap = max(0.0, (dot(N, L) + wrapBias) / (1.0 + wrapBias));
                     vec3 H = normalize(L + V);
                     float spec = pow(max(0.0001, dot(N, H)), specPow) * specScale * (0.35 + 0.65 * ndotl);
                     vec3 fLight = uFlashColor * (uFlashIntensity * spot * hotspot * atten);
@@ -124,8 +132,9 @@ object HospitalShaders {
                         vec3 L = toL / max(lDist, 0.0001);
                         float normD = lDist / rad;
                         float window = max(0.0, 1.0 - normD * normD);
-                        float atten = (window * window) / (1.0 + 0.18 * lDist + 0.04 * lDist * lDist);
-                        float ndotl = max(0.0, (dot(N, L) + 0.18) / 1.18);
+                        float atten = (window * window) / (1.0 + 0.17 * lDist + 0.038 * lDist * lDist);
+                        float wrapBias = mix(0.18, 0.65, isGhost);
+                        float ndotl = max(0.0, (dot(N, L) + wrapBias) / (1.0 + wrapBias));
                         vec3 H = normalize(L + V);
                         float spec = pow(max(0.0001, dot(N, H)), specPow) * specScale * 0.85;
                         vec3 pLight = ci.rgb * (ci.a * atten);
@@ -133,26 +142,36 @@ object HospitalShaders {
                     }
                 }
 
-                // Very subtle close-range silhouette boost so pitch-black corners never become flat #000000
-                float closeRim = (1.0 - smoothstep(0.0, 3.8, dist)) * 0.045;
+                // Very subtle close-range silhouette boost so pitch-black corners stay readable
+                float closeRim = (1.0 - smoothstep(0.0, 4.0, dist)) * 0.05;
                 lit += albedo * vec3(closeRim * 0.85, closeRim, closeRim * 0.96);
+
+                // Ghost eerie self-luminance on bright eyes/pale face & spectral rim outline
+                if (isGhost > 0.5) {
+                    float eyeLift = smoothstep(0.42, 0.85, texLuma) * 0.34;
+                    lit += tex.rgb * (eyeLift * (0.65 + 0.35 * uRimBoost));
+                    lit += vec3(0.55, 0.68, 0.68) * (fresnel * uRimBoost * (0.3 + 0.7 * texLuma));
+                }
             }
 
-            // Exponential squared atmospheric fog
+            // Exponential squared atmospheric fog (ghost melts subtly softer into far mist)
             float fogAmt = 1.0 - exp(-(dist * uFogDensity) * (dist * uFogDensity));
             fogAmt = clamp(fogAmt, 0.0, 0.97);
-            vec3 color = mix(lit, uFogColor, fogAmt);
+            vec3 color = mix(lit, uFogColor, fogAmt * mix(1.0, 0.78, step(0.5, uGhostMode)));
+            if (uGhostMode > 0.5) {
+                finalAlpha *= (1.0 - smoothstep(11.0, 26.0, dist) * 0.55);
+            }
 
-            // Cinematic brightness & soft filmic tone-mapping + subtle cool-shadow color grade
-            color *= uBrightness;
-            color = color / (color + vec3(0.68));
+            // Cinematic brightness & ACES-inspired filmic tone-mapping + subtle cool/warm horror grade
+            color *= uBrightness * 1.12;
+            color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
             float luma = dot(color, vec3(0.299, 0.587, 0.114));
-            vec3 shadowTint = vec3(0.90, 1.01, 1.02);
-            vec3 hiTint = vec3(1.04, 1.00, 0.95);
-            color *= mix(shadowTint, hiTint, smoothstep(0.12, 0.68, luma));
-            color = pow(max(color, vec3(0.0)), vec3(0.92));
+            vec3 shadowTint = vec3(0.89, 1.01, 1.03);
+            vec3 hiTint = vec3(1.05, 1.00, 0.94);
+            color *= mix(shadowTint, hiTint, smoothstep(0.12, 0.66, luma));
+            color = clamp(pow(max(color, vec3(0.0)), vec3(0.91)), 0.0, 1.0);
 
-            gl_FragColor = vec4(color, tex.a);
+            gl_FragColor = vec4(color, finalAlpha);
         }
     """
 
@@ -203,7 +222,7 @@ object HospitalShaders {
             if (uFlashIntensity > 0.01) {
                 vec3 d = normalize(vWorldPos - uFlashPos);
                 float cone = smoothstep(uFlashOuterCos, uFlashOuterCos + 0.14, dot(d, uFlashDir));
-                boost += cone * uFlashIntensity * 0.65;
+                boost += cone * uFlashIntensity * 0.68;
             }
             vec3 col = vec3(0.76, 0.85, 0.80) * boost * uBrightness;
             gl_FragColor = vec4(col, vAlpha * soft * 0.42);

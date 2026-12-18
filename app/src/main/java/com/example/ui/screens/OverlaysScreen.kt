@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -53,7 +54,9 @@ import com.example.R
 import com.example.data.GameSettings
 import com.example.data.GraphicsQuality
 import com.example.game.model.HudSnapshot
+import com.example.ui.components.HorrorGlassPanel
 import com.example.ui.theme.BioGreen
+import com.example.ui.theme.GlassSlate
 import com.example.ui.theme.VoidObsidian
 
 @Composable
@@ -69,10 +72,9 @@ fun PauseMenuOverlay(
     onMainMenu: () -> Unit,
 ) {
     OverlayBackdrop(onDismiss = onResume) {
-        Surface(
-            shape = RoundedCornerShape(4.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 680.dp)
@@ -90,17 +92,26 @@ fun PauseMenuOverlay(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(0.95f),
                 ) {
-                    Text(
-                        text = stringResource(R.string.pause_title),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .height(22.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                        Text(
+                            text = stringResource(R.string.pause_title),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
                     Surface(
-                        shape = RoundedCornerShape(3.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                        shape = RoundedCornerShape(10.dp),
+                        color = GlassSlate.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(modifier = Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -257,9 +268,9 @@ private fun PauseActionButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(3.dp),
-        color = if (primary) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(10.dp),
+        color = if (primary) MaterialTheme.colorScheme.primaryContainer else GlassSlate.copy(alpha = 0.76f),
+        border = BorderStroke(1.1.dp, if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
         modifier = modifier
             .heightIn(min = 48.dp)
             .testTag(testTag),
@@ -295,10 +306,9 @@ fun SettingsOverlay(
     onClose: () -> Unit,
 ) {
     OverlayBackdrop(onDismiss = onClose) {
-        Surface(
-            shape = RoundedCornerShape(4.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 780.dp)
@@ -342,9 +352,9 @@ fun SettingsOverlay(
                                 val active = settings.graphicsQuality == q
                                 Surface(
                                     onClick = { onUpdate { it.copy(graphicsQuality = q) } },
-                                    shape = RoundedCornerShape(3.dp),
-                                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                                    border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (active) MaterialTheme.colorScheme.primaryContainer else GlassSlate.copy(alpha = 0.74f),
+                                    border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
@@ -427,6 +437,13 @@ fun SettingsOverlay(
                         SettingsToggle(stringResource(R.string.settings_film_grain), settings.filmGrainEnabled) { v ->
                             onUpdate { it.copy(filmGrainEnabled = v) }
                         }
+                        SettingsToggle(
+                            label = stringResource(R.string.settings_show_fps),
+                            checked = settings.showFps,
+                            modifier = Modifier.testTag("settings_show_fps_toggle"),
+                        ) { v ->
+                            onUpdate { it.copy(showFps = v) }
+                        }
                         SettingsToggle(stringResource(R.string.settings_invert_y), settings.invertY) { v ->
                             onUpdate { it.copy(invertY = v) }
                         }
@@ -443,7 +460,7 @@ fun SettingsOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = onReset,
-                        shape = RoundedCornerShape(3.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .weight(0.42f)
                             .heightIn(min = 48.dp)
@@ -453,7 +470,7 @@ fun SettingsOverlay(
                     }
                     Button(
                         onClick = onClose,
-                        shape = RoundedCornerShape(3.dp),
+                        shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = VoidObsidian),
                         modifier = Modifier
                             .weight(0.58f)
@@ -495,9 +512,14 @@ private fun SettingsSlider(
 }
 
 @Composable
-private fun SettingsToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SettingsToggle(
+    label: String,
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    onChange: (Boolean) -> Unit,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -519,10 +541,10 @@ fun ConfirmNewGameOverlay(
     onCancel: () -> Unit,
 ) {
     OverlayBackdrop(onDismiss = onCancel) {
-        Surface(
-            shape = RoundedCornerShape(4.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.85f),
+            bracketColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 440.dp)
@@ -534,14 +556,14 @@ fun ConfirmNewGameOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = onCancel,
-                        shape = RoundedCornerShape(3.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     ) {
                         Text(stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelMedium)
                     }
                     Button(
                         onClick = onConfirm,
-                        shape = RoundedCornerShape(3.dp),
+                        shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("confirm_new_game_button"),
                     ) {
@@ -560,10 +582,10 @@ fun ExitChoiceOverlay(
     onClose: () -> Unit,
 ) {
     OverlayBackdrop(onDismiss = onClose) {
-        Surface(
-            shape = RoundedCornerShape(4.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 600.dp)
@@ -575,7 +597,7 @@ fun ExitChoiceOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         onClick = onBroadcast,
-                        shape = RoundedCornerShape(3.dp),
+                        shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = VoidObsidian),
                         modifier = Modifier
                             .weight(1f)
@@ -592,7 +614,7 @@ fun ExitChoiceOverlay(
                     }
                     OutlinedButton(
                         onClick = onDestroy,
-                        shape = RoundedCornerShape(3.dp),
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
                         modifier = Modifier
                             .weight(1f)

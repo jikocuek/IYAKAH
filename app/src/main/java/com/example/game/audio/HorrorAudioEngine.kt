@@ -1,23 +1,35 @@
 package com.example.game.audio
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaPlayer
+import android.media.SoundPool
+import com.example.R
 import com.example.game.model.SoundEvent
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.random.Random
 
 /**
- * Lightweight real-time procedural stereo 3D-attenuated horror audio synthesizer using AudioTrack.
- * Generates hospital ambience, electrical buzz, adaptive chase dissonance, monster breathing, and 18+ SFX
- * with zero external audio asset dependencies.
+ * Hybrid horror audio engine:
+ * 1. Adaptive looping BGM via MediaPlayer (Kevin MacLeod CC BY 4.0 tracks in res/raw)
+ *    with smooth crossfading across menu, ambient exploration, chase tension, and trailer,
+ *    plus automatic volume ducking on jumpscares.
+ * 2. Low-latency SoundPool one-shots for randomized layered jumpscare shrieks, stingers, and whispers.
+ * 3. Real-time procedural stereo 3D-attenuated AudioTrack synthesizer for footsteps, door creaks,
+ *    electrical buzz, monster breathing, heartbeat, and fallback SFX.
  */
-class HorrorAudioEngine {
+class HorrorAudioEngine(context: Context? = null) {
+
+    private val appContext: Context? = context?.applicationContext
 
     private class Voice(
         val event: SoundEvent,
@@ -36,6 +48,7 @@ class HorrorAudioEngine {
     }
 
     private val voiceLock = Any()
+    private val mediaLock = Any()
     private val voices = ArrayList<Voice>(MAX_VOICES)
 
     @Volatile private var running = false
@@ -53,9 +66,37 @@ class HorrorAudioEngine {
     @Volatile private var monsterX = 0f
     @Volatile private var monsterZ = 0f
     @Volatile private var isMenu = true
+    @Volatile private var isTrailer = false
+    @Volatile private var musicActive = false
+    @Volatile private var duckUntilNs = 0L
 
     private var thread: Thread? = null
     private var rngState = 0x12345678
+    private val sfxRng = Random(System.nanoTime())
+
+    // MediaPlayer adaptive tracks
+    private var mpMenu: MediaPlayer? = null
+    private var mpAmbient: MediaPlayer? = null
+    private var mpChase: MediaPlayer? = null
+    private var mpTrailer: MediaPlayer? = null
+    private var mpTrailerVo: MediaPlayer? = null
+    private var volMenu = 0f
+    private var volAmbient = 0f
+    private var volChase = 0f
+    private var volTrailer = 0f
+    private var volTrailerVo = 0f
+    private var wasTrailer = false
+    private var trailerBgmDone = false
+    private var trailerVoDone = false
+    private var lastMixUpdateNs = 0L
+
+    // SoundPool layered horror SFX
+    private var soundPool: SoundPool? = null
+    private val loadedSamples = HashSet<Int>()
+    private val jumpscareIds = IntArray(3)
+    private var stingerId = 0
+    private var whisperId = 0
+    private var lastJumpscareIdx = -1
 
     fun updateVolumes(master: Float, music: Float, sfx: Float) {
         masterVol = master.coerceIn(0f, 1f)
@@ -66,7 +107,9 @@ class HorrorAudioEngine {
     fun updateSpatialState(
         lx: Float, lz: Float, lyaw: Float,
         currentTension: Float, hasPower: Boolean,
-        mActive: Boolean, mx: Float, mz: Float, inMenu: Boolean,
+        mActive: Boolean, mx: Float, mz: Float,
+        inMenu: Boolean,
+        inTrailer: Boolean = false,
     ) {
         listenerX = lx
         listenerZ = lz
@@ -77,12 +120,43 @@ class HorrorAudioEngine {
         monsterX = mx
         monsterZ = mz
         isMenu = inMenu
+        isTrailer = inTrailer
+
+        val now = System.nanoTime()
+        if (now - lastMixUpdateNs >= 65_000_000L) {
+            val dt = ((now - lastMixUpdateNs).coerceIn(16_000_000L, 250_000_000L)) / 1_000_000_000f
+            lastMixUpdateNs = now
+            updateMusicMix(dt)
+        }
+    }
+
+    fun restartTrailerMusic() {
+        synchronized(mediaLock) {
+            try {
+                trailerBgmDone = false
+                trailerVoDone = false
+                val bgmVol = (masterVol * musicVol * 0.36f).coerceIn(0f, 1f)
+                val voVol = (masterVol * sfxVol).coerceIn(0f, 1f)
+                mpTrailer?.let { mp ->
+                    mp.seekTo(0)
+                    mp.setVolume(bgmVol, bgmVol)
+                    if (!mp.isPlaying && !paused && bgmVol > 0.01f) mp.start()
+                    volTrailer = bgmVol
+                }
+                mpTrailerVo?.let { mp ->
+                    mp.seekTo(0)
+                    mp.setVolume(voVol, voVol)
+                    if (!mp.isPlaying && !paused && voVol > 0.01f) mp.start()
+                    volTrailerVo = voVol
+                }
+            } catch (_: Throwable) {}
+        }
     }
 
     fun play(event: SoundEvent, worldX: Float? = null, worldZ: Float? = null, volume: Float = 1f) {
         if (!running || paused) return
         var pan = 0f
-        var gain = volume.coerceIn(0f, 1.2f)
+        var gain = volume.coerceIn(0f, 1.25f)
         if (worldX != null && worldZ != null) {
             val dx = worldX - listenerX
             val dz = worldZ - listenerZ
@@ -96,6 +170,44 @@ class HorrorAudioEngine {
                 pan = ((dx * rx + dz * rz) / dist).coerceIn(-0.92f, 0.92f)
             }
         }
+
+        // Trigger cinema-grade SoundPool samples for jumpscares, stingers & whispers
+        val fxVol = (sfxVol * masterVol).coerceIn(0f, 1f)
+        val lSp = ((1f - max(0f, pan)) * gain * fxVol).coerceIn(0f, 1f)
+        val rSp = ((1f + min(0f, pan)) * gain * fxVol).coerceIn(0f, 1f)
+        when (event) {
+            SoundEvent.JUMPSCARE -> {
+                duckUntilNs = System.nanoTime() + 1_850_000_000L
+                val picked = pickJumpscareSample()
+                if (picked != 0) {
+                    val rate = 0.94f + sfxRng.nextFloat() * 0.14f
+                    try {
+                        soundPool?.play(picked, max(0.35f, lSp), max(0.35f, rSp), 3, 0, rate)
+                    } catch (_: Throwable) {}
+                }
+            }
+            SoundEvent.STINGER -> {
+                duckUntilNs = System.nanoTime() + 900_000_000L
+                if (isSampleReady(stingerId)) {
+                    val rate = 0.92f + sfxRng.nextFloat() * 0.18f
+                    try {
+                        soundPool?.play(stingerId, lSp, rSp, 2, 0, rate)
+                    } catch (_: Throwable) {}
+                    return
+                }
+            }
+            SoundEvent.WHISPER -> {
+                if (isSampleReady(whisperId)) {
+                    val rate = 0.88f + sfxRng.nextFloat() * 0.22f
+                    try {
+                        soundPool?.play(whisperId, lSp * 0.95f, rSp * 0.95f, 1, 0, rate)
+                    } catch (_: Throwable) {}
+                    return
+                }
+            }
+            else -> Unit
+        }
+
         val duration = when (event) {
             SoundEvent.FOOTSTEP_TILE, SoundEvent.FOOTSTEP_CONCRETE, SoundEvent.FOOTSTEP_METAL -> 0.11f
             SoundEvent.FOOTSTEP_WET -> 0.15f
@@ -115,7 +227,8 @@ class HorrorAudioEngine {
             SoundEvent.SLAM -> 0.55f
             SoundEvent.MONSTER_ROAR -> 1.15f
             SoundEvent.MONSTER_STEP -> 0.18f
-            SoundEvent.JUMPSCARE -> 1.25f
+            SoundEvent.JUMPSCARE -> 1.15f
+            SoundEvent.STINGER -> 0.72f
             SoundEvent.HURT -> 0.52f
             SoundEvent.ALARM -> 1.4f
             SoundEvent.TAPE_CLICK -> 0.14f
@@ -123,31 +236,226 @@ class HorrorAudioEngine {
         }
         synchronized(voiceLock) {
             if (voices.size >= MAX_VOICES) voices.removeAt(0)
-            voices.add(Voice(event, duration, pan, gain))
+            voices.add(Voice(event, duration, pan, if (event == SoundEvent.JUMPSCARE && pickReadyCount() > 0) gain * 0.42f else gain))
+        }
+    }
+
+    private fun isSampleReady(id: Int): Boolean = id != 0 && synchronized(mediaLock) { loadedSamples.contains(id) }
+
+    private fun pickReadyCount(): Int = synchronized(mediaLock) { jumpscareIds.count { it != 0 && loadedSamples.contains(it) } }
+
+    private fun pickJumpscareSample(): Int {
+        synchronized(mediaLock) {
+            val ready = jumpscareIds.indices.mapNotNull { idx ->
+                val id = jumpscareIds[idx]
+                if (id != 0 && loadedSamples.contains(id)) idx to id else null
+            }
+            if (ready.isEmpty()) return 0
+            val filtered = if (ready.size > 1) ready.filter { it.first != lastJumpscareIdx } else ready
+            val chosen = filtered[sfxRng.nextInt(filtered.size)]
+            lastJumpscareIdx = chosen.first
+            return chosen.second
         }
     }
 
     fun start() {
         if (running) {
-            paused = false
+            setPaused(false)
             return
         }
         running = true
         paused = false
+        initMediaPlayersAsync()
         thread = Thread(::audioLoop, "HorrorAudioThread").apply {
             isDaemon = true
             start()
         }
     }
 
+    private fun initMediaPlayersAsync() {
+        val ctx = appContext ?: return
+        Thread({
+            synchronized(mediaLock) {
+                if (!running) return@synchronized
+                try {
+                    val attrs = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+
+                    fun createTrack(resId: Int, looping: Boolean): MediaPlayer? {
+                        return try {
+                            MediaPlayer.create(ctx, resId)?.apply {
+                                setAudioAttributes(attrs)
+                                isLooping = looping
+                                setVolume(0f, 0f)
+                            }
+                        } catch (_: Throwable) {
+                            null
+                        }
+                    }
+
+                    mpMenu = createTrack(R.raw.bgm_menu, looping = true)
+                    mpAmbient = createTrack(R.raw.bgm_ambient, looping = true)
+                    mpChase = createTrack(R.raw.bgm_chase, looping = true)
+                    mpTrailer = createTrack(R.raw.bgm_trailer, looping = false)?.apply {
+                        setOnCompletionListener { synchronized(mediaLock) { trailerBgmDone = true } }
+                    }
+                    mpTrailerVo = createTrack(R.raw.vo_trailer, looping = false)?.apply {
+                        setOnCompletionListener { synchronized(mediaLock) { trailerVoDone = true } }
+                    }
+                    musicActive = (mpMenu != null || mpAmbient != null)
+
+                    val sfxAttrs = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    val sp = SoundPool.Builder()
+                        .setMaxStreams(6)
+                        .setAudioAttributes(sfxAttrs)
+                        .build()
+                    sp.setOnLoadCompleteListener { _, sampleId, status ->
+                        if (status == 0) {
+                            synchronized(mediaLock) { loadedSamples.add(sampleId) }
+                        }
+                    }
+                    jumpscareIds[0] = sp.load(ctx, R.raw.sfx_jumpscare_1, 1)
+                    jumpscareIds[1] = sp.load(ctx, R.raw.sfx_jumpscare_2, 1)
+                    jumpscareIds[2] = sp.load(ctx, R.raw.sfx_jumpscare_3, 1)
+                    stingerId = sp.load(ctx, R.raw.sfx_stinger, 1)
+                    whisperId = sp.load(ctx, R.raw.sfx_whisper, 1)
+                    soundPool = sp
+
+                    lastMixUpdateNs = System.nanoTime()
+                    if (!paused) updateMusicMix(0.1f)
+                } catch (_: Throwable) {
+                    musicActive = false
+                }
+            }
+        }, "HorrorMediaInit").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun updateMusicMix(dt: Float) {
+        if (!running || paused) return
+        synchronized(mediaLock) {
+            val duck = if (System.nanoTime() < duckUntilNs) 0.22f else 1.0f
+            val base = (masterVol * musicVol * duck * 0.72f).coerceIn(0f, 1f)
+            val t = tension.coerceIn(0f, 1f)
+
+            val tgtMenu: Float
+            val tgtAmb: Float
+            val tgtChase: Float
+            val tgtTrl: Float
+            val tgtTrlVo: Float
+
+            when {
+                isTrailer -> {
+                    tgtMenu = 0f
+                    tgtAmb = 0f
+                    tgtChase = 0f
+                    // Keep trailer music subtle beneath the voiceover so every whispered line is crisp
+                    tgtTrl = base * 0.48f
+                    tgtTrlVo = (masterVol * sfxVol).coerceIn(0f, 1f)
+                }
+                isMenu -> {
+                    tgtMenu = base; tgtAmb = 0f; tgtChase = 0f; tgtTrl = 0f; tgtTrlVo = 0f
+                }
+                else -> {
+                    val chaseMix = ((t - 0.30f) / 0.55f).coerceIn(0f, 1f)
+                    tgtMenu = 0f
+                    tgtAmb = base * (0.92f - chaseMix * 0.52f)
+                    tgtChase = base * chaseMix * 1.12f
+                    tgtTrl = 0f
+                    tgtTrlVo = 0f
+                }
+            }
+
+            if (isTrailer && !wasTrailer) {
+                trailerBgmDone = false
+                trailerVoDone = false
+                try { mpTrailer?.seekTo(0) } catch (_: Throwable) {}
+                try { mpTrailerVo?.seekTo(0) } catch (_: Throwable) {}
+                volTrailerVo = tgtTrlVo
+            } else if (!isTrailer && wasTrailer) {
+                trailerBgmDone = false
+                trailerVoDone = false
+                try {
+                    mpTrailer?.pause()
+                    mpTrailer?.seekTo(0)
+                } catch (_: Throwable) {}
+                try {
+                    mpTrailerVo?.pause()
+                    mpTrailerVo?.seekTo(0)
+                } catch (_: Throwable) {}
+                volTrailer = 0f
+                volTrailerVo = 0f
+            }
+            wasTrailer = isTrailer
+
+            val rate = (dt * 2.2f).coerceIn(0.04f, 1f)
+            volMenu += (tgtMenu - volMenu) * rate
+            volAmbient += (tgtAmb - volAmbient) * rate
+            volChase += (tgtChase - volChase) * rate
+            volTrailer += (tgtTrl - volTrailer) * (rate * 1.5f).coerceAtMost(1f)
+            volTrailerVo = tgtTrlVo
+
+            applyTrackVolume(mpMenu, volMenu)
+            applyTrackVolume(mpAmbient, volAmbient)
+            applyTrackVolume(mpChase, volChase)
+            applyTrackVolume(mpTrailer, if (trailerBgmDone) 0f else volTrailer)
+            applyTrackVolume(mpTrailerVo, if (trailerVoDone) 0f else volTrailerVo)
+        }
+    }
+
+    private fun applyTrackVolume(mp: MediaPlayer?, vol: Float) {
+        if (mp == null) return
+        try {
+            val v = vol.coerceIn(0f, 1f)
+            if (v > 0.01f) {
+                mp.setVolume(v, v)
+                if (!mp.isPlaying) mp.start()
+            } else {
+                mp.setVolume(0f, 0f)
+                if (mp.isPlaying) mp.pause()
+            }
+        } catch (_: Throwable) {}
+    }
+
     fun setPaused(isPaused: Boolean) {
         paused = isPaused
+        synchronized(mediaLock) {
+            listOf(mpMenu, mpAmbient, mpChase, mpTrailer, mpTrailerVo).forEach { mp ->
+                try {
+                    if (isPaused && mp?.isPlaying == true) mp.pause()
+                } catch (_: Throwable) {}
+            }
+            if (isPaused) {
+                try { soundPool?.autoPause() } catch (_: Throwable) {}
+            } else {
+                try { soundPool?.autoResume() } catch (_: Throwable) {}
+                updateMusicMix(0.1f)
+            }
+        }
     }
 
     fun release() {
         running = false
         thread?.interrupt()
         thread = null
+        synchronized(mediaLock) {
+            listOf(mpMenu, mpAmbient, mpChase, mpTrailer, mpTrailerVo).forEach { mp ->
+                try { mp?.stop() } catch (_: Throwable) {}
+                try { mp?.release() } catch (_: Throwable) {}
+            }
+            mpMenu = null; mpAmbient = null; mpChase = null; mpTrailer = null; mpTrailerVo = null
+            try { soundPool?.release() } catch (_: Throwable) {}
+            soundPool = null
+            loadedSamples.clear()
+            musicActive = false
+        }
     }
 
     private fun nextNoise(): Float {
@@ -204,20 +512,21 @@ class HorrorAudioEngine {
                     continue
                 }
                 val mVol = masterVol
-                val ambVol = musicVol * mVol
+                // Gently lower synthetic drone when real orchestral BGM tracks are active so they blend cleanly
+                val droneScale = if (musicActive) 0.24f else 1.0f
+                val ambVol = musicVol * mVol * (if (isTrailer && musicActive) 0.08f else 1f)
                 val fxVol = sfxVol * mVol
-                val curTension = if (isMenu) 0.25f else tension
-                val humLevel = if (powerOn) 0.032f else 0.011f
+                val curTension = if (isMenu) 0.18f else tension
+                val humLevel = if (powerOn) 0.024f else 0.008f
 
-                // Compute spatial monster breathing gain & pan
                 var breathGain = 0f
                 var breathPan = 0f
-                if (monsterActive && !isMenu) {
+                if (monsterActive && !isMenu && !isTrailer) {
                     val dx = monsterX - listenerX
                     val dz = monsterZ - listenerZ
                     val d = hypot(dx, dz)
-                    if (d < 15f) {
-                        breathGain = (1f - d / 15f) * 0.16f
+                    if (d < 16f) {
+                        breathGain = (1f - d / 16f) * 0.18f
                         val rx = cos(listenerYaw)
                         val rz = sin(listenerYaw)
                         if (d > 0.2f) breathPan = ((dx * rx + dz * rz) / d).coerceIn(-0.9f, 0.9f)
@@ -229,33 +538,27 @@ class HorrorAudioEngine {
                     val rawN = nextNoise()
                     lpNoise += (rawN - lpNoise) * 0.06f
 
-                    // Dark sub-bass hospital drone (detuned beat)
                     val lfo = 0.65f + 0.35f * sin(t * 0.42f)
                     val drone = (sin(t * TWO_PI * 46f) * 0.55f +
                         sin(t * TWO_PI * 47.4f) * 0.45f +
-                        sin(t * TWO_PI * 92.2f) * 0.18f) * 0.11f * lfo
+                        sin(t * TWO_PI * 92.2f) * 0.18f) * 0.10f * lfo * droneScale
 
-                    // Fluorescent electrical buzz
                     val buzz = (sin(t * TWO_PI * 120f) * 0.6f + sin(t * TWO_PI * 60f) * 0.4f) * humLevel
-
-                    // Adaptive horror chase tension pulse (minor-second & tritone)
                     val chase = if (curTension > 0.32f) {
                         val intensity = (curTension - 0.32f) / 0.68f
                         val pulse = 0.5f + 0.5f * sin(t * TWO_PI * (2.2f + intensity * 2.8f))
-                        (sin(t * TWO_PI * 73.4f) + sin(t * TWO_PI * 77.8f) * 0.8f + sin(t * TWO_PI * 103.8f) * 0.5f) *
-                            0.065f * intensity * (0.4f + 0.6f * pulse)
+                        (sin(t * TWO_PI * 73.4f) + sin(t * TWO_PI * 77.8f) * 0.8f) *
+                            0.055f * intensity * (0.4f + 0.6f * pulse) * droneScale
                     } else 0f
 
-                    // Cold hallway wind noise
-                    val wind = lpNoise * 0.06f * (0.6f + 0.4f * sin(t * 0.31f))
+                    val wind = lpNoise * 0.05f * (0.6f + 0.4f * sin(t * 0.31f)) * (if (musicActive) 0.55f else 1f)
 
                     var left = (drone + buzz + chase + wind) * ambVol
                     var right = (drone + buzz * 0.9f - chase * 0.85f + wind) * ambVol
 
-                    // 3D Monster ragged breathing
                     if (breathGain > 0.002f) {
                         val inhale = max(0f, sin(t * 2.1f))
-                        val rasp = (rawN * 0.45f + sin(t * TWO_PI * 98f) * 0.35f) * inhale * inhale * breathGain * fxVol
+                        val rasp = (rawN * 0.48f + sin(t * TWO_PI * 98f) * 0.32f) * inhale * inhale * breathGain * fxVol
                         left += rasp * (1f - max(0f, breathPan))
                         right += rasp * (1f + min(0f, breathPan))
                     }
@@ -264,7 +567,6 @@ class HorrorAudioEngine {
                     pcm[i * 2 + 1] = (right * 32767f).toInt().coerceIn(-32767, 32767).toShort()
                 }
 
-                // Mix active one-shot voices
                 synchronized(voiceLock) {
                     var vi = voices.size - 1
                     while (vi >= 0) {
@@ -292,12 +594,8 @@ class HorrorAudioEngine {
         } catch (_: Throwable) {
             // Prevent audio driver glitch from crashing game loop
         } finally {
-            try {
-                track.stop()
-            } catch (_: Throwable) {}
-            try {
-                track.release()
-            } catch (_: Throwable) {}
+            try { track.stop() } catch (_: Throwable) {}
+            try { track.release() } catch (_: Throwable) {}
         }
     }
 
@@ -351,12 +649,14 @@ class HorrorAudioEngine {
             }
             SoundEvent.MONSTER_STEP -> (sin(v.time * TWO_PI * 72f) * 0.75f + n * 0.45f) * exp(-u * 9f) * 0.72f
             SoundEvent.JUMPSCARE -> {
-                val screech = sin(v.time * TWO_PI * 622f) * 0.32f +
-                    sin(v.time * TWO_PI * 659f) * 0.32f +
-                    sin(v.time * TWO_PI * 932f) * 0.25f +
-                    sin(v.time * TWO_PI * 110f) * 0.45f +
-                    n * 0.45f
-                screech.coerceIn(-1f, 1f) * exp(-u * 2.1f) * 0.88f
+                val sub = sin(v.time * TWO_PI * (120f * exp(-u * 3.5f) + 34f)) * 0.55f
+                val screech = sin(v.time * TWO_PI * 622f) * 0.25f + sin(v.time * TWO_PI * 932f) * 0.20f + n * 0.35f
+                (sub + screech).coerceIn(-1f, 1f) * exp(-u * 2.3f) * 0.88f
+            }
+            SoundEvent.STINGER -> {
+                val stab = sin(v.time * TWO_PI * 311f) * 0.35f + sin(v.time * TWO_PI * 622f) * 0.30f +
+                    sin(v.time * TWO_PI * 659f) * 0.28f + sin(v.time * TWO_PI * 68f) * 0.55f
+                abs(stab).coerceAtMost(1f) * (if (stab < 0f) -1f else 1f) * exp(-u * 4.2f) * 0.82f
             }
             SoundEvent.HURT -> (sin(v.time * TWO_PI * 82f) * 0.7f + sin(v.time * TWO_PI * 1850f) * 0.22f + n * 0.5f) * exp(-u * 5f) * 0.82f
             SoundEvent.ALARM -> {

@@ -123,20 +123,32 @@ fun PostProcessOverlay(
             )
         }
 
-        // Subtle analog film grain flecks
+        // Subtle analog film grain flecks (tuned for smooth high-FPS rendering)
         if (filmGrainEnabled) {
             val rng = Random(grainTick * 7919)
-            val specks = 100
-            val alpha = 0.024f + tension * 0.028f
+            val specks = 72
+            val alpha = 0.024f + tension * 0.026f
             for (i in 0 until specks) {
                 val gx = rng.nextFloat() * w
                 val gy = rng.nextFloat() * h
                 val bright = rng.nextBoolean()
                 drawRect(
-                    color = if (bright) Color.White.copy(alpha = alpha) else Color.Black.copy(alpha = alpha * 1.4f),
+                    color = if (bright) Color.White.copy(alpha = alpha) else Color.Black.copy(alpha = alpha * 1.35f),
                     topLeft = Offset(gx, gy),
                     size = Size(2.5f, 2.5f),
                 )
+            }
+            if (tension > 0.62f || damageFlash > 0.15f) {
+                val tearAlpha = ((tension - 0.55f) * 0.08f + damageFlash * 0.09f).coerceIn(0f, 0.12f)
+                for (i in 0 until 8) {
+                    val sy = rng.nextFloat() * h
+                    drawLine(
+                        color = Color.White.copy(alpha = tearAlpha),
+                        start = Offset(0f, sy),
+                        end = Offset(w, sy),
+                        strokeWidth = 1.5f,
+                    )
+                }
             }
         }
 

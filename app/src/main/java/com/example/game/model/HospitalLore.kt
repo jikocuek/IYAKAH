@@ -203,24 +203,27 @@ object HospitalLore {
     )
 
     val trailerCaptions: List<Pair<ClosedFloatingPointRange<Float>, String>> = listOf(
-        0.5f..3.8f to "JIKO MEMPERSEMBAHKAN — RSU ST. JUDE MEMORIAL",
-        4.3f..7.4f to "TANPA LISTRIK. TANPA JALAN KELUAR. HANYA SISA EKSPERIMEN.",
-        8.0f..11.2f to "SETIAP CAHAYA MEMANCINGNYA. SETIAP LANGKAH BERGEMA.",
-        11.8f..14.8f to "UNGKAP PROYEK LAZARUS. BERTAHAN DI BANGSAL IV.",
-        15.2f..17.6f to "HORROR ESCAPE 3D — KABUR ATAU MATI",
+        0.7f..4.7f to "JIKO MEMPERSEMBAHKAN",
+        5.2f..9.2f to "RSU ST. JUDE MEMORIAL — BANGSAL IV • 02:14 WIB",
+        9.7f..13.8f to "LISTRIK PADAM. PINTU TERSEGEL. KAU TAK SENDIRIAN.",
+        14.2f..16.6f to "JANGAN MENOLEH. TAHAN NAPASMU.",
+        16.9f..21.2f to "PROYEK LAZARUS — IA SUDAH BEBAS!",
+        24.1f..28.8f to "HORROR ESCAPE 3D — KABUR ATAU MATI",
     )
 
     val creditsEntries: List<Pair<String, String>> = listOf(
         "PENGEMBANG UTAMA" to "jiko",
         "JUDUL GAME" to "Horror Escape 3D — Bangsal IV",
         "DESAIN & KREATIF" to "jiko — Dunia, Cerita & Pengalaman Horor",
-        "MESIN & RENDER 3D" to "Native Android OpenGL ES 2.0 • Shader PBR Prosedural",
+        "MESIN & RENDER 3D" to "Native Android OpenGL ES 2.0 • VBO & Shader Filmic ACES",
         "ANTARMUKA & KODE" to "Kotlin • Jetpack Compose • Material Design 3",
-        "AUDIO SPASIAL 3D" to "Sintesis PCM Stereo 3D Waktu Nyata",
-        "AI & NAVIGASI" to "FSM Stealth 7-Status • Pathfinding A* • Raycast Penglihatan",
+        "MUSIK & BACKSOUND" to "Kevin MacLeod (incompetech.com) — CC BY 4.0\nGhost Story • Deep Noise • Unseen Horrors • The Escalation",
+        "NARASI TRAILER" to "Voice-Over Indonesia — ElevenLabs (Spuds Oxley)",
+        "AUDIO SPASIAL 3D" to "SoundPool SFX Horor + Sintesis PCM Stereo 3D Waktu Nyata",
+        "AI & SCARE DIRECTOR" to "FSM Stealth 7-Status • Pathfinding A* • Jumpscare Dinamis",
         "PENYIMPANAN" to "Penyimpanan Lokal Terverifikasi (Manual & Auto-Checkpoint)",
         "LATAR LOKASI" to "RSU St. Jude Memorial • 12+ Sektor Terhubung",
         "TIPOGRAFI" to "Cinzel • Space Grotesk • IBM Plex Mono",
-        "VERSI" to "v1.1.0 — Edisi Android Landskap (Bahasa Indonesia)",
+        "VERSI" to "v1.2.0 — Edisi Remastered Android Landskap (Bahasa Indonesia)",
     )
 }

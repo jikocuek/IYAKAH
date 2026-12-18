@@ -40,6 +40,7 @@ data class GameSettings(
     val filmGrainEnabled: Boolean = true,
     val invertY: Boolean = false,
     val hapticsEnabled: Boolean = true,
+    val showFps: Boolean = true,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -56,6 +57,7 @@ class SettingsRepository(private val context: Context) {
         val FILM_GRAIN = booleanPreferencesKey("film_grain_enabled")
         val INVERT_Y = booleanPreferencesKey("invert_y")
         val HAPTICS = booleanPreferencesKey("haptics_enabled")
+        val SHOW_FPS = booleanPreferencesKey("show_fps")
     }
 
     val settingsFlow: Flow<GameSettings> = context.settingsDataStore.data.map { prefs: Preferences ->
@@ -71,6 +73,7 @@ class SettingsRepository(private val context: Context) {
             filmGrainEnabled = prefs[Keys.FILM_GRAIN] ?: true,
             invertY = prefs[Keys.INVERT_Y] ?: false,
             hapticsEnabled = prefs[Keys.HAPTICS] ?: true,
+            showFps = prefs[Keys.SHOW_FPS] ?: true,
         )
     }
 
@@ -87,6 +90,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.FILM_GRAIN] = settings.filmGrainEnabled
             prefs[Keys.INVERT_Y] = settings.invertY
             prefs[Keys.HAPTICS] = settings.hapticsEnabled
+            prefs[Keys.SHOW_FPS] = settings.showFps
         }
     }
 

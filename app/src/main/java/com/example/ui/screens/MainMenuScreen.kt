@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -8,6 +9,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,8 +38,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Restore
@@ -43,7 +49,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,8 +59,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -66,9 +74,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.SaveSlotSummary
+import com.example.ui.components.horrorCornerBrackets
 import com.example.ui.theme.CinzelFontFamily
+import com.example.ui.theme.ClinicalBone
+import com.example.ui.theme.CrimsonDeep
 import com.example.ui.theme.DeepCrimsonVeil
+import com.example.ui.theme.EmergencyCrimson
+import com.example.ui.theme.GlassHighlight
+import com.example.ui.theme.GlassSlate
 import com.example.ui.theme.VoidObsidian
+import com.example.ui.theme.WarmFilament
 import kotlinx.coroutines.delay
 
 @Composable
@@ -188,11 +203,25 @@ fun MainMenuScreen(
             .fillMaxSize()
             .background(
                 Brush.horizontalGradient(
-                    0.0f to VoidObsidian.copy(alpha = 0.90f),
-                    0.38f to VoidObsidian.copy(alpha = 0.72f),
-                    0.62f to VoidObsidian.copy(alpha = 0.20f),
+                    0.0f to VoidObsidian.copy(alpha = 0.92f),
+                    0.38f to VoidObsidian.copy(alpha = 0.74f),
+                    0.62f to VoidObsidian.copy(alpha = 0.18f),
                     1.0f to Color.Transparent,
                 ),
+            )
+            .background(
+                Brush.radialGradient(
+                    0.0f to DeepCrimsonVeil.copy(alpha = 0.42f),
+                    0.45f to Color.Transparent,
+                    center = Offset(180f, 190f),
+                    radius = 520f,
+                ),
+            )
+            .horrorCornerBrackets(
+                color = ClinicalBone.copy(alpha = 0.16f),
+                length = 18.dp,
+                strokeWidth = 1.25.dp,
+                inset = 10.dp,
             )
             .displayCutoutPadding()
             .navigationBarsPadding()
@@ -218,9 +247,18 @@ fun MainMenuScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .width(3.dp)
-                            .height(58.dp)
-                            .background(MaterialTheme.colorScheme.secondary),
+                            .width(3.5.dp)
+                            .height(60.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        EmergencyCrimson,
+                                        CrimsonDeep,
+                                        EmergencyCrimson.copy(alpha = 0.35f),
+                                    ),
+                                ),
+                            ),
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.alpha(flicker)) {
@@ -231,6 +269,11 @@ fun MainMenuScreen(
                                 lineHeight = 32.sp,
                                 letterSpacing = 5.sp,
                                 fontWeight = FontWeight.Bold,
+                                shadow = Shadow(
+                                    color = EmergencyCrimson.copy(alpha = 0.55f),
+                                    offset = Offset(0f, 3f),
+                                    blurRadius = 18f,
+                                ),
                             ),
                             color = MaterialTheme.colorScheme.onBackground,
                         )
@@ -241,6 +284,11 @@ fun MainMenuScreen(
                                 lineHeight = 23.sp,
                                 letterSpacing = 4.5.sp,
                                 fontWeight = FontWeight.SemiBold,
+                                shadow = Shadow(
+                                    color = VoidObsidian.copy(alpha = 0.92f),
+                                    offset = Offset(0f, 2f),
+                                    blurRadius = 10f,
+                                ),
                             ),
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -355,14 +403,14 @@ fun MainMenuScreen(
         // Top-right camcorder/hospital telemetry bar over open live 3D lobby
         Surface(
             shape = RoundedCornerShape(10.dp),
-            color = VoidObsidian.copy(alpha = 0.56f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+            color = GlassSlate.copy(alpha = 0.72f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
             modifier = Modifier.align(Alignment.TopEnd),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Box(
@@ -375,6 +423,22 @@ fun MainMenuScreen(
                         text = stringResource(R.string.menu_rec_badge),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+                Text("│", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.Headphones,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.menu_audio_badge),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        maxLines = 1,
                     )
                 }
                 Text("│", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
@@ -389,6 +453,7 @@ fun MainMenuScreen(
                         text = stringResource(R.string.menu_battery_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                     )
                 }
                 if (endingsUnlocked > 0) {
@@ -404,6 +469,7 @@ fun MainMenuScreen(
                             text = stringResource(R.string.menu_endings_format, endingsUnlocked),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -447,44 +513,73 @@ private fun MenuPrimaryButton(
     onClick: () -> Unit,
     testTag: String,
 ) {
+    val shape = RoundedCornerShape(12.dp)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.82f),
-        border = BorderStroke(1.5.dp, accent),
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(1.25.dp, accent.copy(alpha = 0.92f)),
+        shadowElevation = 6.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .heightIn(min = 52.dp)
             .testTag(testTag),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier
+                .clip(shape)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            CrimsonDeep.copy(alpha = 0.94f),
+                            EmergencyCrimson.copy(alpha = 0.86f),
+                            CrimsonDeep.copy(alpha = 0.88f),
+                        ),
+                    ),
+                )
+                .padding(horizontal = 15.dp, vertical = 10.dp),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(30.dp)
+                    .background(VoidObsidian.copy(alpha = 0.34f), CircleShape),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = WarmFilament,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        letterSpacing = 2.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = ClinicalBone,
                     maxLines = 1,
                 )
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = WarmFilament.copy(alpha = 0.92f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = ClinicalBone.copy(alpha = 0.85f),
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -497,11 +592,12 @@ private fun MenuSecondaryButton(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val shape = RoundedCornerShape(11.dp)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.66f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.82f)),
         modifier = modifier
             .heightIn(min = 48.dp)
             .testTag(testTag),
@@ -509,12 +605,22 @@ private fun MenuSecondaryButton(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier
+                .clip(shape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            GlassSlate.copy(alpha = 0.82f),
+                            VoidObsidian.copy(alpha = 0.88f),
+                        ),
+                    ),
+                )
+                .padding(horizontal = 10.dp, vertical = 10.dp),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(7.dp))
@@ -573,11 +679,24 @@ fun TrailerOverlay(
             )
         }
 
+        // Soft bottom gradient scrim behind cinematic captions
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(104.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, VoidObsidian.copy(alpha = 0.72f), VoidObsidian),
+                    ),
+                ),
+        )
+
         Surface(
             onClick = onSkip,
-            shape = RoundedCornerShape(3.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            shape = RoundedCornerShape(10.dp),
+            color = GlassSlate.copy(alpha = 0.84f),
+            border = BorderStroke(1.dp, GlassHighlight),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .displayCutoutPadding()
@@ -588,7 +707,7 @@ fun TrailerOverlay(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 18.dp)) {
                 Text(
                     text = stringResource(R.string.menu_skip_trailer),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -602,24 +721,41 @@ fun TrailerOverlay(
                 .navigationBarsPadding()
                 .padding(horizontal = 32.dp, vertical = 10.dp),
         ) {
-            if (!caption.isNullOrBlank()) {
-                Text(
-                    text = caption,
-                    style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 2.sp),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                )
-                Spacer(Modifier.height(8.dp))
+            AnimatedContent(
+                targetState = caption.orEmpty(),
+                transitionSpec = { fadeIn(tween(380)) togetherWith fadeOut(tween(240)) },
+                label = "trailer_caption",
+            ) { text ->
+                if (text.isNotBlank()) {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            letterSpacing = 2.sp,
+                            shadow = Shadow(VoidObsidian, Offset(0f, 2f), 10f),
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
+                } else {
+                    Spacer(Modifier.height(22.dp))
+                }
             }
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                color = MaterialTheme.colorScheme.secondary,
-                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+            Spacer(Modifier.height(8.dp))
+            Box(
                 modifier = Modifier
                     .fillMaxWidth(0.55f)
-                    .height(2.dp),
-            )
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(EmergencyCrimson, WarmFilament))),
+                )
+            }
         }
     }
 }

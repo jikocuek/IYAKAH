@@ -335,10 +335,21 @@ enum class SoundEvent {
     MONSTER_ROAR,
     MONSTER_STEP,
     JUMPSCARE,
+    STINGER,
     HURT,
     ALARM,
     TAPE_CLICK,
     HEARTBEAT,
+}
+
+enum class ScareVariant {
+    NONE,
+    FACE_LUNGE,
+    SIDE_PEEK_LEFT,
+    SIDE_PEEK_RIGHT,
+    DOUBLE_FLASH,
+    GLITCH_SNAP,
+    CORRIDOR_FLASH,
 }
 
 data class SubtitleLine(
@@ -354,6 +365,16 @@ data class SilhouetteProp(
     var z: Float = 0f,
     var yaw: Float = 0f,
     var timer: Float = 0f,
+)
+
+data class PhantomApparition(
+    var active: Boolean = false,
+    var x: Float = 0f,
+    var z: Float = 0f,
+    var yaw: Float = 0f,
+    var timer: Float = 0f,
+    var duration: Float = 0.7f,
+    var useLunge: Boolean = false,
 )
 
 data class HudSnapshot(
@@ -380,6 +401,10 @@ data class HudSnapshot(
     val blackoutFlash: Float = 0f,
     val wakeFade: Float = 1f,
     val jumpscareProgress: Float = 0f,
+    val jumpscareVariant: ScareVariant = ScareVariant.FACE_LUNGE,
+    val jumpscareIntensity: Float = 0f,
+    val microScareVariant: ScareVariant = ScareVariant.NONE,
+    val microScareProgress: Float = 0f,
     val heartbeatPulse: Float = 0f,
     val interactPrompt: InteractPrompt? = null,
     val subtitle: String? = null,

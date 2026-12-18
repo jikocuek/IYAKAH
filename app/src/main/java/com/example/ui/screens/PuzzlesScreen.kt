@@ -49,9 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.model.HospitalLore
+import com.example.ui.components.HorrorGlassPanel
 import com.example.ui.theme.BioGreen
 import com.example.ui.theme.CryoCyan
 import com.example.ui.theme.EtherViolet
+import com.example.ui.theme.GlassSlate
 import com.example.ui.theme.SalinePale
 import com.example.ui.theme.VoidObsidian
 
@@ -65,10 +67,9 @@ fun KeypadPuzzleOverlay(
     var statusError by remember { mutableStateOf(false) }
 
     OverlayBackdrop(onDismiss = onClose) {
-        Surface(
-            shape = RoundedCornerShape(4.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 600.dp)
@@ -105,7 +106,7 @@ fun KeypadPuzzleOverlay(
                                 1.dp,
                                 if (statusError) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary,
                             ),
-                            shape = RoundedCornerShape(2.dp),
+                            shape = RoundedCornerShape(8.dp),
                         ) {
                             Text(
                                 text = stringResource(
@@ -124,7 +125,7 @@ fun KeypadPuzzleOverlay(
                                 if (statusError) MaterialTheme.colorScheme.secondary
                                 else MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
                             ),
-                            shape = RoundedCornerShape(3.dp),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
@@ -162,8 +163,8 @@ fun KeypadPuzzleOverlay(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             Surface(
                                 onClick = { onBeep(); statusError = false; if (code.isNotEmpty()) code = code.dropLast(1) },
-                                shape = RoundedCornerShape(3.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = RoundedCornerShape(10.dp),
+                                color = GlassSlate.copy(alpha = 0.85f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                 modifier = Modifier
                                     .weight(1f)
@@ -191,7 +192,7 @@ fun KeypadPuzzleOverlay(
                                         code = ""
                                     }
                                 },
-                                shape = RoundedCornerShape(3.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                                 modifier = Modifier
@@ -220,9 +221,9 @@ fun KeypadPuzzleOverlay(
 private fun KeypadKey(label: String, onClick: () -> Unit, modifier: Modifier) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(3.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(10.dp),
+        color = GlassSlate.copy(alpha = 0.78f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.82f)),
         modifier = modifier.heightIn(min = 48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -253,10 +254,9 @@ fun GeneratorPuzzleOverlay(
     val notchColor = MaterialTheme.colorScheme.onBackground
 
     OverlayBackdrop(onDismiss = onClose) {
-        Surface(
-            shape = RoundedCornerShape(4.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 680.dp)
@@ -286,7 +286,7 @@ fun GeneratorPuzzleOverlay(
                             else -> MaterialTheme.colorScheme.outline
                         },
                     ),
-                    shape = RoundedCornerShape(3.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -348,8 +348,8 @@ fun GeneratorPuzzleOverlay(
                                 errorMsg = false
                                 selected = if (on) selected - idx else selected + idx
                             },
-                            shape = RoundedCornerShape(3.dp),
-                            color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (on) MaterialTheme.colorScheme.primaryContainer else GlassSlate.copy(alpha = 0.76f),
                             border = BorderStroke(1.5.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
                             modifier = Modifier
                                 .weight(1f)
@@ -380,7 +380,7 @@ fun GeneratorPuzzleOverlay(
 
                 Button(
                     onClick = { if (!onSubmit(selected)) errorMsg = true },
-                    shape = RoundedCornerShape(3.dp),
+                    shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (exact) BioGreen else MaterialTheme.colorScheme.primary,
                         contentColor = VoidObsidian,
@@ -416,10 +416,9 @@ fun LabReagentPuzzleOverlay(
     )
 
     OverlayBackdrop(onDismiss = onClose) {
-        Surface(
-            shape = RoundedCornerShape(4.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            bracketColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.42f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 700.dp)
@@ -456,7 +455,7 @@ fun LabReagentPuzzleOverlay(
                                 1.dp,
                                 if (labNoteFound) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outline,
                             ),
-                            shape = RoundedCornerShape(2.dp),
+                            shape = RoundedCornerShape(9.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
@@ -473,7 +472,7 @@ fun LabReagentPuzzleOverlay(
                                 Surface(
                                     color = VoidObsidian,
                                     border = BorderStroke(1.5.dp, tint),
-                                    shape = RoundedCornerShape(3.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Column(
@@ -522,7 +521,7 @@ fun LabReagentPuzzleOverlay(
                                             errorMsg = false
                                             if (sequence.size < 3 && !used) sequence = sequence + name
                                         },
-                                        shape = RoundedCornerShape(3.dp),
+                                        shape = RoundedCornerShape(10.dp),
                                         color = tint.copy(alpha = if (used) 0.30f else 0.14f),
                                         border = BorderStroke(if (used) 1.8.dp else 1.dp, tint),
                                         modifier = Modifier
@@ -547,7 +546,7 @@ fun LabReagentPuzzleOverlay(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
                                 onClick = { onBeep(); sequence = emptyList(); errorMsg = false },
-                                shape = RoundedCornerShape(3.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(0.4f)
                                     .heightIn(min = 48.dp)
@@ -563,7 +562,7 @@ fun LabReagentPuzzleOverlay(
                                     }
                                 },
                                 enabled = sequence.size == 3,
-                                shape = RoundedCornerShape(3.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = VoidObsidian),
                                 modifier = Modifier
                                     .weight(0.6f)

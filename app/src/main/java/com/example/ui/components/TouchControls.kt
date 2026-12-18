@@ -7,6 +7,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -44,8 +45,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -62,6 +65,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.BioGreen
+import com.example.ui.theme.GlassHighlight
+import com.example.ui.theme.GlassSlate
+import com.example.ui.theme.VoidObsidian
 import kotlin.math.hypot
 
 @Composable
@@ -177,11 +183,11 @@ fun FirstPersonTouchControls(
                     ) {
                         Surface(
                             onClick = onToggleBeam,
-                            shape = RoundedCornerShape(4.dp),
-                            color = if (flashlightFocused) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.86f)
-                            else MaterialTheme.colorScheme.surface.copy(alpha = 0.64f),
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (flashlightFocused) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f)
+                            else GlassSlate.copy(alpha = 0.78f),
                             border = BorderStroke(
-                                1.dp,
+                                1.1.dp,
                                 if (flashlightFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.8f),
                             ),
                             modifier = Modifier
@@ -227,7 +233,7 @@ fun FirstPersonTouchControls(
                     Surface(
                         onClick = onQuickTurn,
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.64f),
+                        color = Color.Transparent,
                         border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
                         modifier = Modifier
                             .size(48.dp)
@@ -236,6 +242,14 @@ fun FirstPersonTouchControls(
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(GlassSlate.copy(alpha = 0.82f), VoidObsidian.copy(alpha = 0.88f)),
+                                    ),
+                                ),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
@@ -287,9 +301,9 @@ private fun QuickConsumableChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(4.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
-        border = BorderStroke(1.2.dp, accent),
+        shape = RoundedCornerShape(10.dp),
+        color = GlassSlate.copy(alpha = 0.88f),
+        border = BorderStroke(1.25.dp, accent),
         modifier = Modifier
             .heightIn(min = 48.dp)
             .testTag(testTag),
@@ -368,7 +382,15 @@ private fun VirtualJoystick(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2f, size.height / 2f)
             val r = size.minDimension * 0.45f
-            drawCircle(color = bgColor, radius = r, center = c)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(GlassSlate.copy(alpha = if (active) 0.64f else 0.44f), VoidObsidian.copy(alpha = if (active) 0.82f else 0.60f)),
+                    center = c,
+                    radius = r,
+                ),
+                radius = r,
+                center = c,
+            )
             drawCircle(color = ringColor, radius = r, center = c, style = Stroke(width = 1.6.dp.toPx()))
             // Inner guide ring
             drawCircle(
@@ -377,14 +399,27 @@ private fun VirtualJoystick(
                 center = c,
                 style = Stroke(width = 1.dp.toPx()),
             )
+            // Soft outer glow arc when sprinting
+            val arcR = r + 4.dp.toPx()
+            if (sprinting) {
+                drawArc(
+                    color = sprintArcColor.copy(alpha = 0.34f),
+                    startAngle = -130f,
+                    sweepAngle = 80f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - arcR, c.y - arcR),
+                    size = Size(arcR * 2f, arcR * 2f),
+                    style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
             // Auto-sprint threshold arc at top
             drawArc(
                 color = sprintArcColor,
                 startAngle = -126f,
                 sweepAngle = 72f,
                 useCenter = false,
-                topLeft = Offset(c.x - r - 4.dp.toPx(), c.y - r - 4.dp.toPx()),
-                size = Size((r + 4.dp.toPx()) * 2f, (r + 4.dp.toPx()) * 2f),
+                topLeft = Offset(c.x - arcR, c.y - arcR),
+                size = Size(arcR * 2f, arcR * 2f),
                 style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
             )
             // Directional cross hairlines
@@ -394,14 +429,28 @@ private fun VirtualJoystick(
             drawLine(ringColor, Offset(c.x, c.y + r - inset - tick), Offset(c.x, c.y + r - inset), strokeWidth = 2f)
             drawLine(ringColor, Offset(c.x - r + inset, c.y), Offset(c.x - r + inset + tick, c.y), strokeWidth = 2f)
             drawLine(ringColor, Offset(c.x + r - inset - tick, c.y), Offset(c.x + r - inset, c.y), strokeWidth = 2f)
-            // Thumb knob
+            // 3D radial-gradient thumb knob + glowing core dot
+            val knobCenter = c + knob
             val knobR = 20.dp.toPx()
-            drawCircle(color = knobColor, radius = knobR, center = c + knob)
             drawCircle(
-                color = Color.White.copy(alpha = 0.5f),
+                brush = Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = if (active) 0.52f else 0.28f), knobColor, bgColor.copy(alpha = 0.90f)),
+                    center = knobCenter - Offset(knobR * 0.25f, knobR * 0.28f),
+                    radius = knobR * 1.15f,
+                ),
                 radius = knobR,
-                center = c + knob,
-                style = Stroke(width = 1.5.dp.toPx()),
+                center = knobCenter,
+            )
+            drawCircle(
+                color = GlassHighlight,
+                radius = knobR,
+                center = knobCenter,
+                style = Stroke(width = 1.4.dp.toPx()),
+            )
+            drawCircle(
+                color = if (active) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.42f),
+                radius = 3.2.dp.toPx(),
+                center = knobCenter,
             )
         }
     }
@@ -425,17 +474,31 @@ private fun TactileCircleButton(
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (active) activeColor.copy(alpha = 0.28f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.64f),
-        border = BorderStroke(1.5.dp, if (active) activeColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
+        color = Color.Transparent,
+        border = BorderStroke(if (active) 1.75.dp else 1.25.dp, if (active) activeColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
         modifier = Modifier
             .size(buttonSize)
             .testTag(testTag),
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        if (active) {
+                            listOf(activeColor.copy(alpha = 0.36f), GlassSlate.copy(alpha = 0.86f))
+                        } else {
+                            listOf(GlassSlate.copy(alpha = 0.80f), VoidObsidian.copy(alpha = 0.88f))
+                        },
+                    ),
+                ),
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = if (active) activeColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (active) activeColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
                 modifier = Modifier.size(23.dp),
             )
         }
@@ -454,8 +517,8 @@ private fun TactileHoldButton(
 ) {
     Surface(
         shape = CircleShape,
-        color = if (active) activeColor.copy(alpha = 0.32f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.64f),
-        border = BorderStroke(1.6.dp, if (active) activeColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
+        color = Color.Transparent,
+        border = BorderStroke(if (active) 1.85.dp else 1.35.dp, if (active) activeColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)),
         modifier = Modifier
             .size(buttonSize)
             .testTag(testTag)
@@ -478,11 +541,25 @@ private fun TactileHoldButton(
                 }
             },
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        if (active) {
+                            listOf(activeColor.copy(alpha = 0.40f), GlassSlate.copy(alpha = 0.86f))
+                        } else {
+                            listOf(GlassSlate.copy(alpha = 0.80f), VoidObsidian.copy(alpha = 0.88f))
+                        },
+                    ),
+                ),
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (active) activeColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (active) activeColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
                 modifier = Modifier.size(25.dp),
             )
         }

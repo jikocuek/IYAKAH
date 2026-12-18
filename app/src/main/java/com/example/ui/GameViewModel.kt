@@ -36,14 +36,29 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+data class FpsTelemetry(
+    val fps: Int = 60,
+    val frameMs: Float = 16.7f,
+)
+
 class GameViewModel(application: Application) : AndroidViewModel(application), SimulationCallbacks {
 
     private val settingsRepo = SettingsRepository(application)
     private val saveRepo = SaveRepository(HorrorDatabase.getInstance(application).saveSlotDao())
 
     val simulation = GameSimulation()
-    val audioEngine = HorrorAudioEngine()
-    val renderer = HospitalRenderer(simulation, audioEngine, onHudTick = ::publishHud)
+    val audioEngine = HorrorAudioEngine(application)
+
+    private val _fps = MutableStateFlow(FpsTelemetry())
+    val fps: StateFlow<FpsTelemetry> = _fps.asStateFlow()
+
+    val renderer = HospitalRenderer(
+        context = application,
+        simulation = simulation,
+        audioEngine = audioEngine,
+        onHudTick = ::publishHud,
+        onFpsUpdate = { f, ms -> _fps.value = FpsTelemetry(f, ms) },
+    )
 
     private val _hud = MutableStateFlow(simulation.snapshot())
     val hud: StateFlow<HudSnapshot> = _hud.asStateFlow()
@@ -252,6 +267,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
     fun watchTrailer() {
         _overlay.value = ActiveOverlay.NONE
         simulation.startTrailer()
+        audioEngine.restartTrailerMusic()
         publishHud()
     }
 

@@ -28,3 +28,8 @@ val BioGreen = Color(0xFF63B884)
 val CryoCyan = Color(0xFF64B5D9)
 val SalinePale = Color(0xFFD6E5DC)
 val EtherViolet = Color(0xFF9F77C7)
+
+val GlassSlate = Color(0xFF0E1518)
+val GlassHighlight = Color(0x28D5E0DA)
+val CrimsonDeep = Color(0xFF8A1C14)
+val FpsAmber = Color(0xFFE6A94C)

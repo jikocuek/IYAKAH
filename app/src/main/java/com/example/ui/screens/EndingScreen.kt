@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,12 +25,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -42,7 +42,10 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.EndingType
 import com.example.game.model.HudSnapshot
+import com.example.ui.components.HorrorGlassPanel
+import com.example.ui.components.horrorCornerBrackets
 import com.example.ui.theme.DeepCrimsonVeil
+import com.example.ui.theme.EmergencyCrimson
 import com.example.ui.theme.VoidObsidian
 
 @Composable
@@ -63,6 +66,12 @@ fun GameOverScreen(
                     1.0f to VoidObsidian.copy(alpha = 0.97f),
                 ),
             )
+            .horrorCornerBrackets(
+                color = EmergencyCrimson.copy(alpha = 0.28f),
+                length = 20.dp,
+                strokeWidth = 1.4.dp,
+                inset = 12.dp,
+            )
             .displayCutoutPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp)
@@ -77,7 +86,11 @@ fun GameOverScreen(
         ) {
             Text(
                 text = stringResource(R.string.gameover_title),
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = 38.sp, letterSpacing = 8.sp),
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 38.sp,
+                    letterSpacing = 8.sp,
+                    shadow = Shadow(EmergencyCrimson.copy(alpha = 0.7f), Offset(0f, 3f), 22f),
+                ),
                 color = MaterialTheme.colorScheme.secondary,
                 textAlign = TextAlign.Center,
             )
@@ -102,7 +115,7 @@ fun GameOverScreen(
             if (hasCheckpoint) {
                 Button(
                     onClick = onLoadCheckpoint,
-                    shape = RoundedCornerShape(3.dp),
+                    shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -119,7 +132,7 @@ fun GameOverScreen(
             ) {
                 OutlinedButton(
                     onClick = onRestart,
-                    shape = RoundedCornerShape(3.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -129,7 +142,7 @@ fun GameOverScreen(
                 }
                 OutlinedButton(
                     onClick = onMainMenu,
-                    shape = RoundedCornerShape(3.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -217,7 +230,11 @@ fun EndingScreen(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(titleRes),
-                    style = MaterialTheme.typography.displayMedium.copy(fontSize = 31.sp, lineHeight = 36.sp),
+                    style = MaterialTheme.typography.displayMedium.copy(
+                        fontSize = 31.sp,
+                        lineHeight = 36.sp,
+                        shadow = Shadow(VoidObsidian.copy(alpha = 0.9f), Offset(0f, 3f), 14f),
+                    ),
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(10.dp))
@@ -243,10 +260,10 @@ fun EndingScreen(
                     .weight(0.85f)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    shape = RoundedCornerShape(3.dp),
+                HorrorGlassPanel(
+                    shape = RoundedCornerShape(14.dp),
+                    bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                    alpha = 0.86f,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -274,7 +291,7 @@ fun EndingScreen(
 
                 Button(
                     onClick = onPlayAgain,
-                    shape = RoundedCornerShape(3.dp),
+                    shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = VoidObsidian),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -285,7 +302,7 @@ fun EndingScreen(
                 }
                 OutlinedButton(
                     onClick = onMainMenu,
-                    shape = RoundedCornerShape(3.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)

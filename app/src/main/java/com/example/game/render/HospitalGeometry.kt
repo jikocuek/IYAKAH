@@ -12,8 +12,10 @@ import com.example.game.model.PropKind
 import com.example.game.model.TileType
 import com.example.game.world.HospitalMap
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 data class StaticBatch(
     val tex: TexId,
@@ -42,11 +44,11 @@ object HospitalGeometry {
                 val x0 = x * c; val x1 = x0 + c
                 val z0 = z * c; val z1 = z0 + c
 
-                // Floor & ceiling with subtle baked edge Ambient Occlusion near walls
-                val aoW = if (isSolid(map, x - 1, z)) 0.56f else 0.96f
-                val aoE = if (isSolid(map, x + 1, z)) 0.56f else 0.96f
-                val aoN = if (isSolid(map, x, z - 1)) 0.56f else 0.96f
-                val aoS = if (isSolid(map, x, z + 1)) 0.56f else 0.96f
+                // Floor & ceiling with baked edge Ambient Occlusion near walls
+                val aoW = if (isSolid(map, x - 1, z)) 0.54f else 0.96f
+                val aoE = if (isSolid(map, x + 1, z)) 0.54f else 0.96f
+                val aoN = if (isSolid(map, x, z - 1)) 0.54f else 0.96f
+                val aoS = if (isSolid(map, x, z + 1)) 0.54f else 0.96f
                 val ao00 = (aoW + aoN) * 0.5f
                 val ao10 = (aoE + aoN) * 0.5f
                 val ao11 = (aoE + aoS) * 0.5f
@@ -67,21 +69,20 @@ object HospitalGeometry {
 
                 val ceilKey = if (area.isUnderground) "floor_concrete" else "ceiling"
                 get(ceilKey).quad(
-                    x0, h, z0, 0f, 0f, ao00 * 0.85f,
-                    x1, h, z0, 1f, 0f, ao10 * 0.85f,
-                    x1, h, z1, 1f, 1f, ao11 * 0.85f,
-                    x0, h, z1, 0f, 1f, ao01 * 0.85f,
+                    x0, h, z0, 0f, 0f, ao00 * 0.84f,
+                    x1, h, z0, 1f, 0f, ao10 * 0.84f,
+                    x1, h, z1, 1f, 1f, ao11 * 0.84f,
+                    x0, h, z1, 0f, 1f, ao01 * 0.84f,
                     0f, -1f, 0f,
                 )
 
-                // Walls bordering solid cells
                 val wallKey = when {
                     area.isUnderground || area == AreaId.GENERATOR_ROOM -> "wall_concrete"
                     area == AreaId.MEDICAL_LAB || area == AreaId.OPERATION_THEATER -> "wall_lab"
                     else -> "wall_tile"
                 }
                 val wb = get(wallKey)
-                val botAo = 0.50f
+                val botAo = 0.48f
                 val topAo = 0.78f
 
                 if (isSolid(map, x, z - 1)) {
@@ -121,19 +122,22 @@ object HospitalGeometry {
                     )
                 }
 
-                // Observation glass windows with lower concrete knee-wall & upper header
+                // Observation glass windows with lower concrete knee-wall & metal sill
                 if (tile == TileType.GLASS) {
                     val alongX = isSolid(map, x - 1, z) || isSolid(map, x + 1, z) ||
                         map.getTile(x - 1, z) == TileType.DOOR || map.getTile(x + 1, z) == TileType.DOOR
                     val cx = x0 + c * 0.5f; val cz = z0 + c * 0.5f
+                    val frame = get("metal")
                     if (alongX) {
                         wb.box(cx, 0.45f, cz, c, 0.9f, 0.28f)
+                        frame.box(cx, 0.92f, cz, c, 0.06f, 0.34f, r = 0.45f, g = 0.48f, b = 0.48f)
                         wb.box(cx, h - 0.3f, cz, c, 0.6f, 0.28f)
-                        get("glass").box(cx, 1.75f, cz, c - 0.08f, 1.7f, 0.08f)
+                        get("glass").box(cx, 1.75f, cz, c - 0.08f, 1.7f, 0.06f)
                     } else {
                         wb.box(cx, 0.45f, cz, 0.28f, 0.9f, c)
+                        frame.box(cx, 0.92f, cz, 0.34f, 0.06f, c, r = 0.45f, g = 0.48f, b = 0.48f)
                         wb.box(cx, h - 0.3f, cz, 0.28f, 0.6f, c)
-                        get("glass").box(cx, 1.75f, cz, 0.08f, 1.7f, c - 0.08f)
+                        get("glass").box(cx, 1.75f, cz, 0.06f, 1.7f, c - 0.08f)
                     }
                 }
 
@@ -144,37 +148,32 @@ object HospitalGeometry {
                         val cx = x0 + c * 0.5f; val cz = z0 + c * 0.5f
                         val frame = get("metal")
                         if (door.alongX) {
-                            frame.box(cx, h - 0.38f, cz, c, 0.76f, 0.32f, r = 0.55f, g = 0.58f, b = 0.58f)
-                            frame.box(x0 + 0.14f, (h - 0.76f) * 0.5f, cz, 0.28f, h - 0.76f, 0.32f, r = 0.55f, g = 0.58f, b = 0.58f)
-                            frame.box(x1 - 0.14f, (h - 0.76f) * 0.5f, cz, 0.28f, h - 0.76f, 0.32f, r = 0.55f, g = 0.58f, b = 0.58f)
+                            frame.box(cx, h - 0.38f, cz, c, 0.76f, 0.34f, r = 0.52f, g = 0.56f, b = 0.56f)
+                            frame.box(x0 + 0.14f, (h - 0.76f) * 0.5f, cz, 0.28f, h - 0.76f, 0.34f, r = 0.52f, g = 0.56f, b = 0.56f)
+                            frame.box(x1 - 0.14f, (h - 0.76f) * 0.5f, cz, 0.28f, h - 0.76f, 0.34f, r = 0.52f, g = 0.56f, b = 0.56f)
                         } else {
-                            frame.box(cx, h - 0.38f, cz, 0.32f, 0.76f, c, r = 0.55f, g = 0.58f, b = 0.58f)
-                            frame.box(cx, (h - 0.76f) * 0.5f, z0 + 0.14f, 0.32f, h - 0.76f, 0.28f, r = 0.55f, g = 0.58f, b = 0.58f)
-                            frame.box(cx, (h - 0.76f) * 0.5f, z1 - 0.14f, 0.32f, h - 0.76f, 0.28f, r = 0.55f, g = 0.58f, b = 0.58f)
+                            frame.box(cx, h - 0.38f, cz, 0.34f, 0.76f, c, r = 0.52f, g = 0.56f, b = 0.56f)
+                            frame.box(cx, (h - 0.76f) * 0.5f, z0 + 0.14f, 0.34f, h - 0.76f, 0.28f, r = 0.52f, g = 0.56f, b = 0.56f)
+                            frame.box(cx, (h - 0.76f) * 0.5f, z1 - 0.14f, 0.34f, h - 0.76f, 0.28f, r = 0.52f, g = 0.56f, b = 0.56f)
                         }
                     }
                 }
             }
         }
 
-        // Static props
-        for (prop in map.props) {
-            addProp(prop, ::get)
-        }
+        for (prop in map.props) addProp(prop, ::get)
+        for (d in map.decals) addDecal(d, get(if (d.isSymbol) "symbol" else "blood"))
 
-        // Blood & scratched symbol decals
-        for (d in map.decals) {
-            addDecal(d, get(if (d.isSymbol) "symbol" else "blood"))
-        }
-
-        // Ceiling fixture housings for lights
+        // Ceiling fixture housings (round collar for emergency beacons, beveled trough for fluorescents)
         val metal = get("metal")
         for (light in map.lights) {
             if (!light.isEmissiveTube) continue
             if (light.isEmergency) {
-                metal.box(light.x, light.y + 0.08f, light.z, 0.28f, 0.10f, 0.28f, r = 0.35f, g = 0.35f, b = 0.35f)
+                metal.frustumY(light.x, light.y + 0.08f, light.z, 0.13f, 0.16f, 0.10f, segments = 8, r = 0.34f, g = 0.34f, b = 0.34f)
             } else {
-                metal.box(light.x, light.y + 0.07f, light.z, 1.35f, 0.08f, 0.28f, r = 0.55f, g = 0.58f, b = 0.58f)
+                metal.box(light.x, light.y + 0.07f, light.z, 1.38f, 0.08f, 0.30f, r = 0.52f, g = 0.56f, b = 0.56f)
+                metal.box(light.x - 0.66f, light.y + 0.02f, light.z, 0.06f, 0.06f, 0.24f, r = 0.36f, g = 0.38f, b = 0.38f)
+                metal.box(light.x + 0.66f, light.y + 0.02f, light.z, 0.06f, 0.06f, 0.24f, r = 0.36f, g = 0.38f, b = 0.38f)
             }
         }
 
@@ -185,21 +184,20 @@ object HospitalGeometry {
             out += StaticBatch(tex, b.toGpuMesh(), shin, spec, wet, alpha)
         }
 
-        add("wall_tile", TexId.WALL_TILE, shin = 22f, spec = 0.16f)
-        add("wall_concrete", TexId.WALL_CONCRETE, shin = 10f, spec = 0.08f, wet = 0.18f)
-        add("wall_lab", TexId.WALL_LAB, shin = 36f, spec = 0.28f)
-        add("floor_tile", TexId.FLOOR_TILE, shin = 32f, spec = 0.24f, wet = 0.28f)
-        add("floor_tile_wet", TexId.FLOOR_TILE, shin = 56f, spec = 0.55f, wet = 0.92f)
-        add("floor_concrete", TexId.FLOOR_CONCRETE, shin = 28f, spec = 0.28f, wet = 0.65f)
+        add("wall_tile", TexId.WALL_TILE, shin = 24f, spec = 0.18f)
+        add("wall_concrete", TexId.WALL_CONCRETE, shin = 12f, spec = 0.10f, wet = 0.20f)
+        add("wall_lab", TexId.WALL_LAB, shin = 40f, spec = 0.32f)
+        add("floor_tile", TexId.FLOOR_TILE, shin = 36f, spec = 0.28f, wet = 0.30f)
+        add("floor_tile_wet", TexId.FLOOR_TILE, shin = 64f, spec = 0.62f, wet = 0.94f)
+        add("floor_concrete", TexId.FLOOR_CONCRETE, shin = 32f, spec = 0.30f, wet = 0.68f)
         add("ceiling", TexId.CEILING, shin = 8f, spec = 0.05f)
-        add("metal", TexId.METAL_RUST, shin = 42f, spec = 0.42f)
+        add("metal", TexId.METAL_RUST, shin = 48f, spec = 0.48f)
         add("fabric", TexId.FABRIC, shin = 6f, spec = 0.04f)
-        add("wood", TexId.WOOD, shin = 18f, spec = 0.14f)
-        add("exit", TexId.DOOR_EXIT, shin = 34f, spec = 0.35f)
-        // Alpha decals & glass rendered after opaque pass
-        add("blood", TexId.BLOOD, shin = 64f, spec = 0.68f, alpha = true)
+        add("wood", TexId.WOOD, shin = 22f, spec = 0.16f)
+        add("exit", TexId.DOOR_EXIT, shin = 36f, spec = 0.38f)
+        add("blood", TexId.BLOOD, shin = 68f, spec = 0.72f, alpha = true)
         add("symbol", TexId.SYMBOL, shin = 12f, spec = 0.08f, alpha = true)
-        add("glass", TexId.GLASS, shin = 68f, spec = 0.72f, alpha = true)
+        add("glass", TexId.GLASS, shin = 72f, spec = 0.76f, alpha = true)
         return out
     }
 
@@ -242,120 +240,212 @@ object HospitalGeometry {
         val wood = get("wood")
         val yaw = Math.toRadians(p.yawDeg.toDouble()).toFloat()
         val cy = cos(yaw); val sy = sin(yaw)
-        fun bx(b: MeshBuilder, lx: Float, y: Float, lz: Float, sx: Float, ssy: Float, sz: Float, r: Float = 1f, g: Float = 1f, bl: Float = 1f) {
-            b.box(p.x + lx * cy + lz * sy, y, p.z - lx * sy + lz * cy, sx, ssy, sz, yaw, r, g, bl)
+        fun wx(lx: Float, lz: Float) = p.x + lx * cy + lz * sy
+        fun wz(lx: Float, lz: Float) = p.z - lx * sy + lz * cy
+        fun bx(b: MeshBuilder, lx: Float, y: Float, lz: Float, sx: Float, ssy: Float, sz: Float, r: Float = 1f, g: Float = 1f, bl: Float = 1f, extraYaw: Float = 0f, pitch: Float = 0f) {
+            b.box(wx(lx, lz), y, wz(lx, lz), sx, ssy, sz, yaw + extraYaw, r, g, bl, pitch)
+        }
+        fun cylY(b: MeshBuilder, lx: Float, y: Float, lz: Float, rad: Float, h: Float, seg: Int = 8, r: Float = 1f, g: Float = 1f, bl: Float = 1f, rTop: Float = rad) {
+            b.frustumY(wx(lx, lz), y, wz(lx, lz), rad, rTop, h, seg, r, g, bl)
+        }
+        fun cylX(b: MeshBuilder, lx: Float, y: Float, lz: Float, rad: Float, len: Float, seg: Int = 10, r: Float = 1f, g: Float = 1f, bl: Float = 1f, extraYaw: Float = 0f) {
+            b.cylinderX(wx(lx, lz), y, wz(lx, lz), rad, len, seg, yaw + extraYaw, r, g, bl)
         }
 
         when (p.kind) {
             PropKind.BED -> {
-                bx(metal, 0f, 0.36f, 0f, 1.05f, 0.12f, 2.0f)
-                bx(metal, 0f, 0.72f, -0.96f, 1.05f, 0.85f, 0.08f) // headboard
-                bx(metal, 0f, 0.56f, 0.96f, 1.05f, 0.52f, 0.08f) // footboard
-                bx(metal, -0.48f, 0.18f, -0.92f, 0.08f, 0.36f, 0.08f)
-                bx(metal, 0.48f, 0.18f, -0.92f, 0.08f, 0.36f, 0.08f)
-                bx(metal, -0.48f, 0.18f, 0.92f, 0.08f, 0.36f, 0.08f)
-                bx(metal, 0.48f, 0.18f, 0.92f, 0.08f, 0.36f, 0.08f)
-                bx(fabric, 0f, 0.54f, 0f, 0.96f, 0.24f, 1.84f)
-                bx(fabric, 0f, 0.70f, -0.68f, 0.68f, 0.12f, 0.36f, 0.92f, 0.90f, 0.84f)
+                // Steel hospital bed frame with tubular headboard/footboard, safety rails, casters & folded blanket
+                bx(metal, 0f, 0.36f, 0f, 1.04f, 0.10f, 1.96f, 0.78f, 0.82f, 0.82f)
+                for (sx in listOf(-0.48f, 0.48f)) {
+                    cylY(metal, sx, 0.54f, -0.96f, 0.032f, 0.96f, 8, 0.72f, 0.76f, 0.76f)
+                    cylY(metal, sx, 0.42f, 0.96f, 0.030f, 0.72f, 8, 0.72f, 0.76f, 0.76f)
+                    cylX(metal, sx, 0.055f, -0.94f, 0.055f, 0.045f, 8, 0.22f, 0.24f, 0.26f)
+                    cylX(metal, sx, 0.055f, 0.94f, 0.055f, 0.045f, 8, 0.22f, 0.24f, 0.26f)
+                }
+                // Headboard & footboard bars
+                cylX(metal, 0f, 0.98f, -0.96f, 0.028f, 0.98f, 8, 0.76f, 0.80f, 0.80f)
+                cylX(metal, 0f, 0.68f, -0.96f, 0.018f, 0.94f, 6, 0.68f, 0.72f, 0.72f)
+                for (bxOff in listOf(-0.26f, 0f, 0.26f)) {
+                    cylY(metal, bxOff, 0.68f, -0.96f, 0.014f, 0.56f, 6, 0.66f, 0.70f, 0.70f)
+                }
+                cylX(metal, 0f, 0.76f, 0.96f, 0.026f, 0.98f, 8, 0.76f, 0.80f, 0.80f)
+                // Raised safety side rail (one side slightly lowered/askew)
+                bx(metal, -0.52f, 0.74f, -0.10f, 0.03f, 0.035f, 1.18f, 0.84f, 0.88f, 0.88f)
+                cylY(metal, -0.52f, 0.56f, -0.60f, 0.015f, 0.36f, 6, 0.82f, 0.86f, 0.86f)
+                cylY(metal, -0.52f, 0.56f, 0.40f, 0.015f, 0.36f, 6, 0.82f, 0.86f, 0.86f)
+                // Mattress, crumpled blanket, rounded bolster pillow
+                bx(fabric, 0f, 0.52f, 0f, 0.96f, 0.22f, 1.84f, 0.96f, 0.94f, 0.90f)
+                bx(fabric, 0.02f, 0.65f, 0.38f, 0.98f, 0.07f, 0.86f, 0.48f, 0.60f, 0.58f, extraYaw = 0.05f)
+                cylX(fabric, 0f, 0.68f, -0.66f, 0.10f, 0.66f, 8, 0.95f, 0.93f, 0.86f)
             }
             PropKind.GURNEY -> {
-                bx(metal, 0f, 0.74f, 0f, 0.88f, 0.08f, 1.86f, 0.88f, 0.92f, 0.92f)
-                bx(metal, -0.38f, 0.37f, -0.78f, 0.06f, 0.74f, 0.06f)
-                bx(metal, 0.38f, 0.37f, -0.78f, 0.06f, 0.74f, 0.06f)
-                bx(metal, -0.38f, 0.37f, 0.78f, 0.06f, 0.74f, 0.06f)
-                bx(metal, 0.38f, 0.37f, 0.78f, 0.06f, 0.74f, 0.06f)
-                bx(metal, -0.44f, 0.92f, 0f, 0.04f, 0.18f, 1.4f, 0.85f, 0.88f, 0.88f)
-                bx(fabric, 0f, 0.84f, 0f, 0.82f, 0.12f, 1.78f)
+                bx(metal, 0f, 0.74f, 0f, 0.88f, 0.07f, 1.88f, 0.88f, 0.92f, 0.92f)
+                // Lower tray & tubular legs + casters
+                bx(metal, 0f, 0.24f, 0f, 0.66f, 0.04f, 1.38f, 0.62f, 0.66f, 0.68f)
+                for (sx in listOf(-0.38f, 0.38f)) {
+                    for (sz in listOf(-0.78f, 0.78f)) {
+                        cylY(metal, sx, 0.42f, sz, 0.026f, 0.68f, 8, 0.82f, 0.86f, 0.86f)
+                        cylX(metal, sx, 0.06f, sz, 0.06f, 0.045f, 8, 0.22f, 0.24f, 0.26f)
+                    }
+                    bx(metal, sx * 1.14f, 0.94f, 0f, 0.028f, 0.03f, 1.36f, 0.86f, 0.90f, 0.90f)
+                }
+                bx(fabric, 0f, 0.83f, 0f, 0.82f, 0.12f, 1.78f)
+                cylX(fabric, 0f, 0.92f, -0.66f, 0.075f, 0.56f, 8, 0.90f, 0.88f, 0.82f)
             }
             PropKind.WHEELCHAIR -> {
-                bx(metal, -0.34f, 0.34f, 0.05f, 0.05f, 0.66f, 0.66f, 0.32f, 0.34f, 0.36f)
-                bx(metal, 0.34f, 0.34f, 0.05f, 0.05f, 0.66f, 0.66f, 0.32f, 0.34f, 0.36f)
-                bx(fabric, 0f, 0.48f, 0f, 0.56f, 0.07f, 0.52f, 0.35f, 0.38f, 0.40f)
-                bx(fabric, 0f, 0.78f, -0.24f, 0.56f, 0.56f, 0.06f, 0.35f, 0.38f, 0.40f)
-                bx(metal, -0.30f, 0.68f, 0f, 0.05f, 0.05f, 0.54f, 0.75f, 0.78f, 0.78f)
-                bx(metal, 0.30f, 0.68f, 0f, 0.05f, 0.05f, 0.54f, 0.75f, 0.78f, 0.78f)
-                bx(metal, -0.28f, 1.06f, -0.28f, 0.04f, 0.04f, 0.18f, 0.25f, 0.25f, 0.25f)
-                bx(metal, 0.28f, 1.06f, -0.28f, 0.04f, 0.04f, 0.18f, 0.25f, 0.25f, 0.25f)
+                // Real round large rear wheels + hubs + small front caster wheels!
+                for (sx in listOf(-0.33f, 0.33f)) {
+                    cylX(metal, sx, 0.34f, 0.04f, 0.33f, 0.042f, 12, 0.20f, 0.22f, 0.24f) // rubber tire
+                    cylX(metal, sx * 1.07f, 0.34f, 0.04f, 0.25f, 0.018f, 10, 0.76f, 0.80f, 0.80f) // chrome push rim
+                    cylX(metal, sx, 0.34f, 0.04f, 0.07f, 0.06f, 8, 0.62f, 0.66f, 0.66f) // hub
+                    cylX(metal, sx * 0.82f, 0.10f, 0.34f, 0.095f, 0.035f, 10, 0.22f, 0.24f, 0.26f) // front caster
+                    cylY(metal, sx * 0.82f, 0.30f, 0.32f, 0.018f, 0.42f, 6, 0.72f, 0.76f, 0.76f)
+                    cylY(metal, sx * 0.85f, 0.76f, -0.24f, 0.020f, 0.62f, 6, 0.72f, 0.76f, 0.76f)
+                    bx(metal, sx * 0.88f, 0.68f, 0.02f, 0.048f, 0.045f, 0.54f, 0.28f, 0.30f, 0.32f) // armrest pad
+                    metal.frustumZ(wx(sx * 0.85f, -0.34f), 1.06f, wz(sx * 0.85f, -0.34f), 0.022f, 0.022f, 0.16f, 6, yaw, 0.18f, 0.18f, 0.20f)
+                }
+                bx(fabric, 0f, 0.48f, 0.02f, 0.54f, 0.065f, 0.50f, 0.30f, 0.34f, 0.36f)
+                bx(fabric, 0f, 0.78f, -0.24f, 0.54f, 0.54f, 0.055f, 0.30f, 0.34f, 0.36f)
+                bx(metal, 0f, 0.16f, 0.42f, 0.44f, 0.025f, 0.14f, 0.52f, 0.56f, 0.56f) // footrest
             }
             PropKind.DESK -> {
                 val w = maxOf(p.halfW * 2f, p.halfD * 2f)
-                bx(wood, 0f, 0.80f, 0f, w, 0.09f, 0.86f)
-                bx(wood, -w * 0.44f, 0.39f, 0f, 0.14f, 0.78f, 0.80f)
-                bx(wood, w * 0.44f, 0.39f, 0f, 0.14f, 0.78f, 0.80f)
-                bx(wood, 0f, 0.44f, -0.36f, w - 0.16f, 0.68f, 0.08f)
+                bx(wood, 0f, 0.80f, 0f, w, 0.075f, 0.88f)
+                bx(wood, -w * 0.38f, 0.39f, 0f, w * 0.22f, 0.76f, 0.80f, 0.90f, 0.88f, 0.86f) // drawer pedestal
+                bx(wood, w * 0.44f, 0.39f, 0f, 0.10f, 0.76f, 0.80f)
+                bx(wood, 0f, 0.46f, -0.36f, w - 0.16f, 0.64f, 0.06f)
+                for (dy in listOf(0.24f, 0.46f, 0.66f)) {
+                    bx(metal, -w * 0.38f, dy, 0.41f, 0.16f, 0.028f, 0.025f, 0.72f, 0.72f, 0.66f)
+                }
+                // Vintage hospital CRT monitor + scattered dossier stack
+                if (w >= 1.5f) {
+                    bx(metal, -w * 0.22f, 0.88f, -0.14f, 0.26f, 0.08f, 0.24f, 0.66f, 0.66f, 0.60f)
+                    bx(metal, -w * 0.22f, 1.08f, -0.18f, 0.42f, 0.34f, 0.38f, 0.76f, 0.74f, 0.66f, extraYaw = 0.22f)
+                    bx(metal, -w * 0.22f, 1.08f, -0.01f, 0.34f, 0.25f, 0.04f, 0.14f, 0.22f, 0.22f, extraYaw = 0.22f)
+                    bx(metal, -w * 0.20f, 0.855f, 0.16f, 0.38f, 0.03f, 0.14f, 0.74f, 0.72f, 0.66f)
+                }
+                bx(fabric, w * 0.22f, 0.855f, 0.08f, 0.28f, 0.035f, 0.22f, 0.90f, 0.86f, 0.74f, extraYaw = -0.18f)
             }
             PropKind.NIGHTSTAND -> {
-                bx(wood, 0f, 0.34f, 0f, 0.64f, 0.68f, 0.56f, 0.86f, 0.84f, 0.80f)
-                bx(metal, 0f, 0.50f, 0.29f, 0.18f, 0.04f, 0.04f)
+                bx(wood, 0f, 0.34f, 0f, 0.64f, 0.68f, 0.56f, 0.88f, 0.86f, 0.82f)
+                bx(wood, 0f, 0.69f, 0f, 0.68f, 0.04f, 0.60f, 0.96f, 0.92f, 0.86f)
+                bx(metal, 0f, 0.52f, 0.29f, 0.18f, 0.032f, 0.03f, 0.78f, 0.74f, 0.64f)
+                bx(metal, 0f, 0.26f, 0.29f, 0.18f, 0.032f, 0.03f, 0.78f, 0.74f, 0.64f)
             }
             PropKind.CHAIR -> {
-                bx(wood, 0f, 0.46f, 0f, 0.52f, 0.06f, 0.50f)
-                bx(wood, 0f, 0.74f, -0.22f, 0.52f, 0.52f, 0.06f)
-                bx(metal, -0.22f, 0.23f, -0.20f, 0.05f, 0.46f, 0.05f)
-                bx(metal, 0.22f, 0.23f, -0.20f, 0.05f, 0.46f, 0.05f)
-                bx(metal, -0.22f, 0.23f, 0.20f, 0.05f, 0.46f, 0.05f)
-                bx(metal, 0.22f, 0.23f, 0.20f, 0.05f, 0.46f, 0.05f)
+                bx(wood, 0f, 0.46f, 0f, 0.50f, 0.055f, 0.48f)
+                bx(wood, 0f, 0.76f, -0.22f, 0.50f, 0.42f, 0.05f, pitch = -0.08f)
+                for (sx in listOf(-0.21f, 0.21f)) {
+                    for (sz in listOf(-0.19f, 0.19f)) {
+                        cylY(metal, sx, 0.23f, sz, 0.02f, 0.46f, 6, 0.58f, 0.62f, 0.62f)
+                    }
+                }
             }
             PropKind.SHELF -> {
-                bx(metal, -0.38f, 1.0f, -0.82f, 0.07f, 2.0f, 0.07f)
-                bx(metal, 0.38f, 1.0f, -0.82f, 0.07f, 2.0f, 0.07f)
-                bx(metal, -0.38f, 1.0f, 0.82f, 0.07f, 2.0f, 0.07f)
-                bx(metal, 0.38f, 1.0f, 0.82f, 0.07f, 2.0f, 0.07f)
-                for (syOff in listOf(0.25f, 0.92f, 1.56f, 1.98f)) {
-                    bx(metal, 0f, syOff, 0f, 0.82f, 0.05f, 1.72f)
+                for (sx in listOf(-0.38f, 0.38f)) {
+                    for (sz in listOf(-0.82f, 0.82f)) {
+                        cylY(metal, sx, 1.0f, sz, 0.028f, 2.0f, 6, 0.64f, 0.68f, 0.68f)
+                    }
                 }
+                for (syOff in listOf(0.24f, 0.90f, 1.54f, 1.98f)) {
+                    bx(metal, 0f, syOff, 0f, 0.82f, 0.045f, 1.72f, 0.72f, 0.76f, 0.76f)
+                }
+                // Medical supply boxes & cylindrical jars on shelves
+                bx(fabric, 0.05f, 1.06f, -0.45f, 0.42f, 0.26f, 0.38f, 0.82f, 0.86f, 0.84f, extraYaw = 0.08f)
+                bx(wood, -0.08f, 0.44f, 0.36f, 0.48f, 0.34f, 0.44f, 0.76f, 0.66f, 0.52f)
+                cylY(metal, 0.10f, 1.70f, 0.35f, 0.11f, 0.26f, 8, 0.62f, 0.78f, 0.76f)
+                cylY(metal, -0.14f, 1.67f, 0.12f, 0.08f, 0.20f, 8, 0.84f, 0.72f, 0.48f)
             }
-            PropKind.CRATE -> bx(wood, 0f, 0.42f, 0f, 0.84f, 0.84f, 0.84f, 0.78f, 0.68f, 0.56f)
+            PropKind.CRATE -> {
+                bx(wood, 0f, 0.42f, 0f, 0.82f, 0.82f, 0.82f, 0.78f, 0.68f, 0.54f)
+                bx(wood, 0f, 0.82f, 0f, 0.88f, 0.08f, 0.88f, 0.62f, 0.52f, 0.40f)
+                bx(wood, 0f, 0.06f, 0f, 0.88f, 0.08f, 0.88f, 0.62f, 0.52f, 0.40f)
+            }
             PropKind.BARREL -> {
-                bx(metal, 0f, 0.48f, 0f, 0.62f, 0.96f, 0.62f, 0.68f, 0.52f, 0.42f)
-                bx(metal, 0f, 0.28f, 0f, 0.66f, 0.06f, 0.66f, 0.35f, 0.32f, 0.30f)
-                bx(metal, 0f, 0.72f, 0f, 0.66f, 0.06f, 0.66f, 0.35f, 0.32f, 0.30f)
+                // Real cylindrical ribbed industrial drum!
+                cylY(metal, 0f, 0.48f, 0f, 0.30f, 0.96f, 10, 0.62f, 0.44f, 0.34f)
+                cylY(metal, 0f, 0.26f, 0f, 0.325f, 0.05f, 10, 0.34f, 0.30f, 0.28f)
+                cylY(metal, 0f, 0.70f, 0f, 0.325f, 0.05f, 10, 0.34f, 0.30f, 0.28f)
+                cylY(metal, 0f, 0.96f, 0f, 0.315f, 0.03f, 10, 0.28f, 0.28f, 0.28f)
+                cylY(metal, 0.14f, 0.985f, 0.06f, 0.038f, 0.03f, 6, 0.72f, 0.72f, 0.70f)
             }
             PropKind.LOCKER -> {
-                bx(metal, 0f, 1.12f, 0f, 0.78f, 2.24f, 0.74f, 0.56f, 0.68f, 0.66f)
-                // Dark vent slats on front face so players easily recognize hiding lockers!
-                for (vy in listOf(1.75f, 1.86f, 1.97f, 0.38f, 0.49f)) {
-                    bx(metal, 0f, vy, 0.38f, 0.50f, 0.045f, 0.03f, 0.14f, 0.18f, 0.18f)
+                bx(metal, 0f, 1.12f, 0f, 0.78f, 2.24f, 0.74f, 0.54f, 0.68f, 0.66f)
+                bx(metal, 0f, 1.12f, 0.365f, 0.70f, 2.12f, 0.03f, 0.46f, 0.60f, 0.58f) // inset door slab
+                for (vy in listOf(1.74f, 1.85f, 1.96f, 0.36f, 0.47f)) {
+                    bx(metal, 0f, vy, 0.39f, 0.48f, 0.038f, 0.025f, 0.12f, 0.16f, 0.16f)
                 }
-                bx(metal, 0.24f, 1.16f, 0.39f, 0.06f, 0.20f, 0.05f, 0.90f, 0.78f, 0.48f) // amber handle highlight
+                bx(metal, 0.24f, 1.16f, 0.40f, 0.055f, 0.22f, 0.045f, 0.92f, 0.78f, 0.44f)
             }
             PropKind.GENERATOR -> {
-                bx(metal, 0f, 0.68f, 0f, 1.95f, 1.32f, 1.24f, 0.58f, 0.56f, 0.42f)
-                bx(metal, -0.55f, 1.52f, 0f, 0.32f, 0.42f, 0.32f, 0.34f, 0.36f, 0.36f)
-                bx(metal, 0.55f, 1.48f, 0f, 0.52f, 0.30f, 0.76f, 0.44f, 0.46f, 0.44f)
+                bx(metal, 0f, 0.12f, 0f, 2.10f, 0.20f, 1.38f, 0.26f, 0.28f, 0.28f) // skid base
+                bx(metal, 0f, 0.68f, 0f, 1.92f, 1.12f, 1.20f, 0.58f, 0.54f, 0.36f) // engine casing
+                cylX(metal, -0.35f, 1.36f, 0f, 0.28f, 0.92f, 10, 0.36f, 0.40f, 0.40f) // cylindrical fuel drum
+                cylY(metal, -0.82f, 1.66f, -0.24f, 0.09f, 0.92f, 8, 0.28f, 0.26f, 0.24f) // exhaust stack
+                bx(metal, 0.58f, 1.38f, 0f, 0.52f, 0.36f, 0.76f, 0.38f, 0.42f, 0.42f) // gauge box
+                cylY(metal, 0.58f, 1.58f, 0.16f, 0.09f, 0.04f, 8, 0.86f, 0.82f, 0.68f) // pressure dial
             }
             PropKind.BREAKER_PANEL -> {
-                bx(metal, 0f, 1.15f, 0f, 0.98f, 1.35f, 0.34f, 0.48f, 0.54f, 0.52f)
-                bx(metal, 0f, 1.22f, 0.19f, 0.76f, 0.72f, 0.04f, 0.22f, 0.26f, 0.26f)
+                bx(metal, 0f, 1.15f, 0f, 0.98f, 1.35f, 0.34f, 0.46f, 0.52f, 0.50f)
+                bx(metal, 0f, 1.22f, 0.18f, 0.78f, 0.76f, 0.04f, 0.20f, 0.24f, 0.24f)
+                cylY(metal, -0.28f, 2.25f, 0f, 0.032f, 0.92f, 6, 0.42f, 0.46f, 0.46f) // conduit pipes
+                cylY(metal, 0.28f, 2.25f, 0f, 0.032f, 0.92f, 6, 0.42f, 0.46f, 0.46f)
             }
             PropKind.OPERATING_TABLE -> {
-                bx(metal, 0f, 0.42f, 0f, 0.42f, 0.84f, 0.48f, 0.82f, 0.88f, 0.88f)
-                bx(metal, 0f, 0.86f, 0f, 0.96f, 0.10f, 2.02f, 0.92f, 0.96f, 0.96f)
-                bx(metal, 0f, 2.68f, 0f, 0.75f, 0.12f, 0.75f, 0.78f, 0.84f, 0.84f)
+                cylY(metal, 0f, 0.08f, 0f, 0.38f, 0.14f, 10, 0.72f, 0.78f, 0.78f, rTop = 0.28f)
+                cylY(metal, 0f, 0.46f, 0f, 0.16f, 0.68f, 10, 0.84f, 0.90f, 0.90f)
+                bx(metal, 0f, 0.86f, 0f, 0.94f, 0.09f, 2.04f, 0.90f, 0.94f, 0.94f)
+                bx(fabric, 0f, 0.93f, 0f, 0.86f, 0.06f, 1.92f, 0.26f, 0.32f, 0.34f) // dark vinyl pad
+                // Circular overhead surgical lamp & ceiling mount stalk
+                cylY(metal, 0f, 2.95f, 0f, 0.045f, 0.56f, 8, 0.62f, 0.66f, 0.66f)
+                cylY(metal, 0f, 2.66f, 0f, 0.42f, 0.12f, 12, 0.80f, 0.86f, 0.86f, rTop = 0.24f)
             }
             PropKind.LAB_BENCH -> {
-                bx(metal, 0f, 0.86f, 0f, 1.95f, 0.09f, 0.86f, 0.32f, 0.36f, 0.38f)
+                bx(metal, 0f, 0.86f, 0f, 1.98f, 0.08f, 0.88f, 0.26f, 0.30f, 0.32f)
                 bx(metal, -0.58f, 0.41f, 0f, 0.68f, 0.82f, 0.78f, 0.68f, 0.76f, 0.76f)
                 bx(metal, 0.58f, 0.41f, 0f, 0.68f, 0.82f, 0.78f, 0.68f, 0.76f, 0.76f)
+                // Cylindrical glass beakers & microscope silhouette
+                cylY(get("glass"), -0.52f, 1.00f, 0.10f, 0.065f, 0.20f, 8, 0.75f, 0.95f, 0.92f)
+                cylY(get("glass"), -0.34f, 0.97f, -0.08f, 0.05f, 0.14f, 8, 0.95f, 0.78f, 0.55f)
+                cylY(metal, 0.46f, 0.92f, 0f, 0.09f, 0.05f, 8, 0.32f, 0.36f, 0.38f)
+                cylY(metal, 0.46f, 1.08f, -0.04f, 0.028f, 0.28f, 6, 0.82f, 0.86f, 0.86f)
             }
             PropKind.REAGENT_STATION -> {
-                bx(metal, 0f, 0.86f, 0f, 1.38f, 0.12f, 0.88f, 0.36f, 0.44f, 0.46f)
+                bx(metal, 0f, 0.86f, 0f, 1.40f, 0.11f, 0.90f, 0.34f, 0.42f, 0.44f)
                 bx(metal, 0f, 0.40f, 0f, 1.24f, 0.80f, 0.78f, 0.52f, 0.62f, 0.64f)
-                bx(metal, 0f, 1.22f, -0.22f, 0.92f, 0.56f, 0.24f, 0.28f, 0.36f, 0.38f)
+                bx(metal, 0f, 1.22f, -0.22f, 0.94f, 0.56f, 0.24f, 0.28f, 0.36f, 0.38f)
+                for (rx in listOf(-0.28f, -0.08f, 0.12f, 0.32f)) {
+                    cylY(metal, rx, 1.18f, 0.10f, 0.052f, 0.04f, 8, 0.68f, 0.74f, 0.74f)
+                }
             }
             PropKind.CONTAINMENT_TANK -> {
-                bx(metal, 0f, 0.24f, 0f, 1.48f, 0.48f, 1.48f, 0.46f, 0.56f, 0.58f)
-                bx(metal, 0f, 2.75f, 0f, 1.48f, 0.46f, 1.48f, 0.46f, 0.56f, 0.58f)
-                // Jagged broken glass cylinder panels (front panel shattered away!)
-                val gl = get("glass")
-                bx(gl, -0.58f, 1.48f, 0f, 0.08f, 2.0f, 1.05f)
-                bx(gl, 0.58f, 1.48f, 0f, 0.08f, 2.0f, 1.05f)
-                bx(gl, 0f, 1.48f, -0.58f, 1.05f, 2.0f, 0.08f)
+                // Cylindrical steel containment rings + curved shattered 240° glass arc!
+                cylY(metal, 0f, 0.24f, 0f, 0.76f, 0.48f, 14, 0.44f, 0.54f, 0.56f, rTop = 0.70f)
+                cylY(metal, 0f, 0.50f, 0f, 0.72f, 0.08f, 14, 0.62f, 0.68f, 0.68f)
+                cylY(metal, 0f, 2.74f, 0f, 0.70f, 0.46f, 14, 0.44f, 0.54f, 0.56f, rTop = 0.76f)
+                cylY(metal, 0f, 2.48f, 0f, 0.72f, 0.08f, 14, 0.62f, 0.68f, 0.68f)
+                // Vertical structural steel struts
+                for (ang in listOf(0.55f, 2.59f, 4.71f)) {
+                    cylY(metal, cos(ang) * 0.70f, 1.50f, sin(ang) * 0.70f, 0.036f, 1.98f, 6, 0.56f, 0.62f, 0.62f)
+                }
+                // Curved broken glass shell (front opening shattered away toward +Z!)
+                get("glass").frustumY(
+                    p.x, 1.50f, p.z, 0.64f, 0.64f, 1.96f,
+                    segments = 9, capBottom = false, capTop = false,
+                    startAngle = yaw + 2.35f, arcAngle = 4.10f,
+                )
             }
             PropKind.IV_STAND -> {
-                bx(metal, 0f, 0.95f, 0f, 0.05f, 1.9f, 0.05f, 0.82f, 0.86f, 0.86f)
-                bx(metal, 0f, 0.04f, 0f, 0.44f, 0.06f, 0.44f, 0.72f, 0.76f, 0.76f)
-                bx(metal, 0f, 1.88f, 0f, 0.36f, 0.04f, 0.04f, 0.85f, 0.88f, 0.88f)
+                cylY(metal, 0f, 0.98f, 0f, 0.022f, 1.92f, 8, 0.84f, 0.88f, 0.88f)
+                cylY(metal, 0f, 0.06f, 0f, 0.06f, 0.08f, 8, 0.56f, 0.60f, 0.60f)
+                // 4 radial caster legs
+                for (i in 0 until 4) {
+                    val a = i * (PI / 2.0).toFloat()
+                    bx(metal, cos(a) * 0.14f, 0.045f, sin(a) * 0.14f, 0.28f, 0.032f, 0.032f, 0.72f, 0.76f, 0.76f, extraYaw = -a)
+                }
+                cylX(metal, 0f, 1.90f, 0f, 0.014f, 0.38f, 6, 0.88f, 0.90f, 0.90f)
+                // Hanging translucent saline pouch
+                bx(get("glass"), 0.14f, 1.72f, 0f, 0.11f, 0.22f, 0.055f, 0.78f, 0.92f, 0.94f)
             }
             PropKind.EXIT_TERMINAL -> {
                 bx(get("exit"), 0f, 1.42f, 0f, 2.4f, 2.84f, 0.34f)
@@ -363,14 +453,22 @@ object HospitalGeometry {
             PropKind.PILLAR -> {
                 val h = HospitalMap.CEILING_HEIGHT
                 bx(get("wall_concrete"), 0f, h * 0.5f, 0f, p.halfW * 2f, h, p.halfD * 2f)
+                bx(metal, 0f, 0.12f, 0f, p.halfW * 2f + 0.08f, 0.24f, p.halfD * 2f + 0.08f, 0.38f, 0.40f, 0.40f)
             }
             PropKind.PIPE_RUN -> {
-                bx(metal, 0f, HospitalMap.CEILING_HEIGHT - 0.32f, 0f, 18f, 0.18f, 0.18f, 0.45f, 0.38f, 0.34f)
+                val py = HospitalMap.CEILING_HEIGHT - 0.30f
+                cylX(metal, 0f, py, 0f, 0.085f, 18f, 8, 0.46f, 0.38f, 0.34f)
+                cylX(metal, 0f, py + 0.06f, 0.22f, 0.048f, 18f, 6, 0.40f, 0.46f, 0.44f)
+                for (bxOff in listOf(-7.5f, -3.5f, 0.5f, 4.5f, 8.0f)) {
+                    bx(metal, bxOff, py + 0.14f, 0.10f, 0.12f, 0.24f, 0.42f, 0.28f, 0.30f, 0.30f)
+                }
             }
             PropKind.FILING_CABINET -> {
-                bx(metal, 0f, 0.72f, 0f, 0.62f, 1.44f, 0.74f, 0.62f, 0.68f, 0.64f)
-                for (dy in listOf(0.28f, 0.62f, 0.96f, 1.26f)) {
-                    bx(metal, 0f, dy, 0.38f, 0.48f, 0.03f, 0.03f, 0.25f, 0.28f, 0.28f)
+                bx(metal, 0f, 0.72f, 0f, 0.62f, 1.44f, 0.74f, 0.60f, 0.66f, 0.62f)
+                for (dy in listOf(0.26f, 0.60f, 0.94f, 1.26f)) {
+                    bx(metal, 0f, dy, 0.375f, 0.52f, 0.28f, 0.025f, 0.54f, 0.60f, 0.56f)
+                    bx(metal, 0f, dy + 0.05f, 0.395f, 0.14f, 0.055f, 0.015f, 0.86f, 0.84f, 0.76f) // label plate
+                    bx(metal, 0f, dy - 0.03f, 0.40f, 0.18f, 0.028f, 0.025f, 0.28f, 0.30f, 0.30f) // pull handle
                 }
             }
         }
@@ -402,147 +500,183 @@ object HospitalGeometry {
             val target = if (!d.unlocked) lockedMesh else unlockedMesh
             target.box(cx, doorH * 0.5f, cz, doorW, doorH, 0.12f, yawRad = yaw)
 
-            // Emissive status LED badge on both sides of the door panel
-            val (lr, lg, lb) = when {
-                d.unlocked -> Triple(0.28f, 0.95f, 0.52f)
-                d.lockType == LockType.KEYPAD || d.lockType == LockType.POWER_MAGLOCK -> Triple(1.0f, 0.68f, 0.18f)
-                else -> Triple(1.0f, 0.18f, 0.14f)
+            val lr: Float; val lg: Float; val lb: Float
+            when {
+                d.unlocked -> { lr = 0.26f; lg = 0.96f; lb = 0.54f }
+                d.lockType == LockType.KEYPAD || d.lockType == LockType.POWER_MAGLOCK -> { lr = 1.0f; lg = 0.68f; lb = 0.18f }
+                else -> { lr = 1.0f; lg = 0.18f; lb = 0.14f }
             }
             val ledOff = doorW * 0.78f
             val lx = hingeX + cos(yaw) * ledOff
             val lz = hingeZ - sin(yaw) * ledOff
-            emissiveMesh.box(lx, 1.42f, lz, 0.10f, 0.16f, 0.18f, yawRad = yaw, r = lr, g = lg, b = lb)
+            emissiveMesh.box(lx, 1.42f, lz, 0.09f, 0.15f, 0.17f, yawRad = yaw, r = lr, g = lg, b = lb)
         }
     }
 
+    /** Multi-part realistic 3D pickups with smooth cylindrical & beveled silhouettes and subtle glint cues. */
     fun appendPickups(
         pickups: List<PickupState>,
         worldTime: Float,
         emissiveMesh: MeshBuilder,
         metalMesh: MeshBuilder,
+        shadowMesh: MeshBuilder,
     ) {
         for (p in pickups) {
             if (p.collected) continue
-            val bob = sin(worldTime * 2.8f + p.x) * 0.045f
-            val spin = worldTime * 1.1f + p.z
-            val y = p.y + bob + 0.06f
-            val pulse = 0.75f + 0.25f * sin(worldTime * 4.2f + p.x * 0.7f)
+            val bob = sin(worldTime * 2.4f + p.x) * 0.028f
+            val spin = worldTime * 0.85f + p.z
+            val cy = cos(spin); val sy = sin(spin)
+            val y = p.y + bob + 0.055f
+            val pulse = 0.78f + 0.22f * sin(worldTime * 4.0f + p.x * 0.7f)
+            fun wx(lx: Float, lz: Float) = p.x + lx * cy + lz * sy
+            fun wz(lx: Float, lz: Float) = p.z - lx * sy + lz * cy
+
+            // Subtle grounded ambient shadow underneath
+            shadowMesh.groundQuad(p.x, p.y + 0.01f, p.z, 0.22f, 0.22f, 0.12f, 0.14f, 0.16f)
 
             when (p.kind) {
                 PickupKind.FLASHLIGHT -> {
-                    metalMesh.box(p.x, y, p.z, 0.10f, 0.10f, 0.34f, yawRad = spin, r = 0.9f, g = 0.9f, b = 0.9f)
-                    emissiveMesh.box(p.x, y + 0.09f, p.z, 0.14f, 0.05f, 0.14f, yawRad = spin, r = 1.0f * pulse, g = 0.85f * pulse, b = 0.45f * pulse)
+                    // Cylindrical tactical flashlight: barrel, flared head bezel, tail cap & warm glowing lens
+                    metalMesh.frustumZ(wx(0f, -0.02f), y + 0.04f, wz(0f, -0.02f), 0.036f, 0.038f, 0.24f, 10, spin, 0.24f, 0.26f, 0.28f)
+                    metalMesh.frustumZ(wx(0f, 0.14f), y + 0.04f, wz(0f, 0.14f), 0.038f, 0.062f, 0.10f, 10, spin, 0.34f, 0.36f, 0.38f)
+                    metalMesh.frustumZ(wx(0f, -0.15f), y + 0.04f, wz(0f, -0.15f), 0.040f, 0.038f, 0.04f, 8, spin, 0.56f, 0.56f, 0.54f)
+                    metalMesh.box(wx(0f, 0.06f), y + 0.08f, wz(0f, 0.06f), 0.024f, 0.018f, 0.04f, spin, 0.88f, 0.28f, 0.22f)
+                    emissiveMesh.frustumZ(wx(0f, 0.192f), y + 0.04f, wz(0f, 0.192f), 0.050f, 0.050f, 0.012f, 10, spin, 1.0f * pulse, 0.88f * pulse, 0.52f * pulse)
                 }
                 PickupKind.KEY -> {
-                    emissiveMesh.box(p.x, y + 0.06f, p.z, 0.26f, 0.06f, 0.10f, yawRad = spin, r = 1.0f * pulse, g = 0.82f * pulse, b = 0.32f * pulse)
+                    // Ornate brass hospital key: ring bow, collar, slender shaft & double teeth
+                    metalMesh.frustumY(wx(-0.09f, 0f), y + 0.03f, wz(-0.09f, 0f), 0.058f, 0.058f, 0.022f, 10, 0.96f, 0.78f, 0.28f)
+                    metalMesh.frustumY(wx(-0.09f, 0f), y + 0.032f, wz(-0.09f, 0f), 0.028f, 0.028f, 0.026f, 8, 0.12f, 0.10f, 0.06f)
+                    metalMesh.cylinderX(wx(0.03f, 0f), y + 0.03f, wz(0.03f, 0f), 0.014f, 0.19f, 8, spin, 0.96f, 0.78f, 0.28f)
+                    metalMesh.box(wx(0.08f, 0.034f), y + 0.03f, wz(0.08f, 0.034f), 0.022f, 0.018f, 0.052f, spin, 0.96f, 0.78f, 0.28f)
+                    metalMesh.box(wx(0.115f, 0.028f), y + 0.03f, wz(0.115f, 0.028f), 0.020f, 0.018f, 0.040f, spin, 0.96f, 0.78f, 0.28f)
+                    emissiveMesh.frustumY(wx(-0.09f, 0f), y + 0.055f, wz(-0.09f, 0f), 0.032f, 0.032f, 0.008f, 8, 1.0f * pulse, 0.84f * pulse, 0.34f * pulse)
                 }
                 PickupKind.KEYCARD -> {
-                    emissiveMesh.box(p.x, y + 0.06f, p.z, 0.22f, 0.04f, 0.15f, yawRad = spin, r = 0.42f * pulse, g = 0.96f * pulse, b = 0.92f * pulse)
+                    // Sleek PVC lab badge with dark magnetic stripe & glowing cyan RFID chip
+                    metalMesh.box(p.x, y + 0.03f, p.z, 0.22f, 0.016f, 0.14f, spin, 0.88f, 0.94f, 0.96f)
+                    metalMesh.box(wx(0f, -0.042f), y + 0.039f, wz(0f, -0.042f), 0.21f, 0.005f, 0.032f, spin, 0.16f, 0.20f, 0.24f)
+                    emissiveMesh.box(wx(-0.055f, 0.018f), y + 0.040f, wz(-0.055f, 0.018f), 0.052f, 0.006f, 0.040f, spin, 0.36f * pulse, 0.98f * pulse, 0.94f * pulse)
+                    emissiveMesh.box(wx(0.05f, 0.022f), y + 0.040f, wz(0.05f, 0.022f), 0.07f, 0.005f, 0.016f, spin, 0.42f * pulse, 0.96f * pulse, 0.92f * pulse)
                 }
                 PickupKind.BATTERY -> {
-                    metalMesh.box(p.x, y + 0.06f, p.z, 0.18f, 0.14f, 0.12f, yawRad = spin, r = 0.85f, g = 0.82f, b = 0.42f)
-                    emissiveMesh.box(p.x, y + 0.15f, p.z, 0.10f, 0.04f, 0.08f, yawRad = spin, r = 0.95f * pulse, g = 0.88f * pulse, b = 0.35f * pulse)
+                    // Dual cylindrical lithium cells with amber sleeve & metallic terminals
+                    for (offX in listOf(-0.048f, 0.048f)) {
+                        val bx = wx(offX, 0f); val bz = wz(offX, 0f)
+                        metalMesh.frustumY(bx, y + 0.065f, bz, 0.038f, 0.038f, 0.115f, 10, 0.18f, 0.20f, 0.22f)
+                        metalMesh.frustumY(bx, y + 0.105f, bz, 0.0395f, 0.0395f, 0.036f, 10, 0.92f, 0.72f, 0.18f)
+                        emissiveMesh.frustumY(bx, y + 0.130f, bz, 0.018f, 0.018f, 0.018f, 8, 1.0f * pulse, 0.88f * pulse, 0.34f * pulse)
+                    }
                 }
                 PickupKind.MEDKIT -> {
-                    metalMesh.box(p.x, y + 0.08f, p.z, 0.28f, 0.16f, 0.22f, yawRad = spin * 0.4f, r = 0.95f, g = 0.95f, b = 0.95f)
-                    emissiveMesh.box(p.x, y + 0.18f, p.z, 0.14f, 0.04f, 0.06f, yawRad = spin * 0.4f, r = 1.0f, g = 0.22f, b = 0.20f)
+                    // White molded trauma kit with carrying handle, dual latches & crisp 3D '+' red cross
+                    val ms = spin * 0.35f
+                    val mcy = cos(ms); val msy = sin(ms)
+                    metalMesh.box(p.x, y + 0.07f, p.z, 0.30f, 0.14f, 0.23f, ms, 0.96f, 0.96f, 0.94f)
+                    metalMesh.box(p.x - msy * 0.135f, y + 0.07f, p.z - mcy * 0.135f, 0.12f, 0.032f, 0.036f, ms, 0.82f, 0.18f, 0.16f) // handle
+                    emissiveMesh.box(p.x, y + 0.145f, p.z, 0.15f, 0.012f, 0.046f, ms, 1.0f * pulse, 0.20f * pulse, 0.18f * pulse)
+                    emissiveMesh.box(p.x, y + 0.145f, p.z, 0.046f, 0.012f, 0.15f, ms, 1.0f * pulse, 0.20f * pulse, 0.18f * pulse)
                 }
                 PickupKind.DOCUMENT -> {
-                    emissiveMesh.box(p.x, y + 0.02f, p.z, 0.32f, 0.03f, 0.24f, yawRad = 0.3f, r = 0.92f * pulse, g = 0.88f * pulse, b = 0.72f * pulse)
+                    // Manila folder + offset crisp white sheet + red stamp band
+                    val ds = 0.28f
+                    metalMesh.box(p.x, y + 0.012f, p.z, 0.31f, 0.014f, 0.23f, ds, 0.72f, 0.62f, 0.42f)
+                    emissiveMesh.box(p.x + 0.01f, y + 0.022f, p.z + 0.01f, 0.28f, 0.008f, 0.20f, ds + 0.09f, 0.92f * pulse, 0.88f * pulse, 0.74f * pulse)
+                    emissiveMesh.box(p.x - 0.04f, y + 0.028f, p.z - 0.03f, 0.11f, 0.004f, 0.035f, ds + 0.09f, 0.95f, 0.24f, 0.20f)
                 }
                 PickupKind.TAPE -> {
-                    emissiveMesh.box(p.x, y + 0.04f, p.z, 0.20f, 0.05f, 0.14f, yawRad = spin * 0.6f, r = 0.72f * pulse, g = 0.84f * pulse, b = 0.96f * pulse)
+                    // Audio cassette with dark shell, paper label & twin spool reels
+                    val ts = spin * 0.55f
+                    val tcy = cos(ts); val tsy = sin(ts)
+                    metalMesh.box(p.x, y + 0.024f, p.z, 0.22f, 0.032f, 0.14f, ts, 0.20f, 0.22f, 0.25f)
+                    metalMesh.box(p.x, y + 0.041f, p.z, 0.18f, 0.006f, 0.095f, ts, 0.76f, 0.82f, 0.88f)
+                    emissiveMesh.frustumY(p.x - tcy * 0.046f, y + 0.046f, p.z + tsy * 0.046f, 0.024f, 0.024f, 0.008f, 8, 0.58f * pulse, 0.86f * pulse, 1.0f * pulse)
+                    emissiveMesh.frustumY(p.x + tcy * 0.046f, y + 0.046f, p.z - tsy * 0.046f, 0.024f, 0.024f, 0.008f, 8, 0.58f * pulse, 0.86f * pulse, 1.0f * pulse)
                 }
                 PickupKind.DRIVE -> {
-                    emissiveMesh.box(p.x, y + 0.08f, p.z, 0.24f, 0.10f, 0.14f, yawRad = spin, r = 1.0f, g = 0.62f, b = 0.14f)
+                    // Ruggedized Lazarus Blackbox drive with dark bumper corners & twin amber/crimson LEDs
+                    metalMesh.box(p.x, y + 0.06f, p.z, 0.26f, 0.10f, 0.16f, spin, 0.24f, 0.26f, 0.28f)
+                    metalMesh.box(p.x, y + 0.114f, p.z, 0.22f, 0.012f, 0.12f, spin, 0.88f, 0.52f, 0.12f)
+                    emissiveMesh.box(wx(0.06f, 0.082f), y + 0.07f, wz(0.06f, 0.082f), 0.036f, 0.022f, 0.012f, spin, 1.0f * pulse, 0.62f * pulse, 0.14f * pulse)
+                    emissiveMesh.box(wx(-0.02f, 0.082f), y + 0.07f, wz(-0.02f, 0.082f), 0.036f, 0.022f, 0.012f, spin, 1.0f, 0.22f, 0.16f)
                 }
             }
         }
     }
 
-    /** Appends the tall, gaunt, articulated animated horror creature (Subject Zero). */
-    fun appendMonster(
+    /**
+     * Renders the realistic haunted patient apparition (Subject Zero) as an organically
+     * undulating, camera-facing billboard mesh with billowing gown, eerie hover, head twitch,
+     * automatic idle/lunge pose selection, horizontal mirror facing, and grounded shadow mist.
+     *
+     * @return true if placed into [lungeMesh], false if placed into [idleMesh].
+     */
+    fun appendGhost(
         x: Float, z: Float, yaw: Float,
+        camX: Float, camZ: Float,
         animTime: Float, state: MonsterState, headYawOffset: Float,
-        skinMesh: MeshBuilder, emissiveMesh: MeshBuilder,
+        idleMesh: MeshBuilder, lungeMesh: MeshBuilder, shadowMesh: MeshBuilder,
         isSilhouetteOnly: Boolean = false,
         jumpscare: Boolean = false,
-    ) {
-        val cy = cos(yaw); val sy = sin(yaw)
-        // Forward in world is (sin(yaw), -cos(yaw)), right is (cos(yaw), sin(yaw))
-        val fx = sy; val fz = -cy
-        val rx = cy; val rz = sy
-
-        val moving = state == MonsterState.PATROL || state == MonsterState.INVESTIGATE || state == MonsterState.CHASE || state == MonsterState.RETURN
-        val strideAmp = when (state) {
-            MonsterState.CHASE -> 0.68f
-            MonsterState.INVESTIGATE -> 0.48f
-            else -> if (moving) 0.34f else 0.02f
-        }
-        val stride = sin(animTime * 4.2f) * strideAmp
-        val hunch = when {
-            jumpscare -> 0.15f
-            state == MonsterState.CHASE -> 0.36f
-            state == MonsterState.ATTACK -> 0.48f
-            else -> 0.20f
-        }
-        val bob = if (moving) kotlin.math.abs(cos(animTime * 4.2f)) * 0.08f else sin(animTime * 1.9f) * 0.025f
-        val tint = if (isSilhouetteOnly) 0.12f else 0.92f
-        val tr = tint; val tg = tint * 0.88f; val tb = tint * 0.88f
-
-        fun part(m: MeshBuilder, rightOff: Float, up: Float, fwdOff: Float, sx: Float, ssy: Float, sz: Float, pitch: Float = 0f, extraYaw: Float = 0f, r: Float = tr, g: Float = tg, b: Float = tb) {
-            m.box(
-                cx = x + rx * rightOff + fx * fwdOff,
-                cy = up + bob,
-                cz = z + rz * rightOff + fz * fwdOff,
-                sx = sx, sy = ssy, sz = sz,
-                yawRad = -(yaw + extraYaw),
-                pitchRad = pitch,
-                r = r, g = g, b = b,
-            )
+        forceLunge: Boolean = false,
+        highDetail: Boolean = true,
+        scale: Float = 1.0f,
+    ): Boolean {
+        val aggressive = forceLunge || jumpscare || state == MonsterState.CHASE || state == MonsterState.ATTACK
+        val agitation = when {
+            jumpscare -> 1.0f
+            state == MonsterState.ATTACK -> 0.95f
+            state == MonsterState.CHASE -> 0.78f
+            state == MonsterState.INVESTIGATE || forceLunge -> 0.45f
+            else -> 0.16f
         }
 
-        // Elongated digitigrade-style legs
-        part(skinMesh, -0.18f, 0.56f, -stride * 0.24f, 0.14f, 1.12f, 0.16f, pitch = stride)
-        part(skinMesh, 0.18f, 0.56f, stride * 0.24f, 0.14f, 1.12f, 0.16f, pitch = -stride)
+        // Determine ghost's lateral travel direction relative to camera right so lunge pose points naturally
+        val toCamX = camX - x
+        val toCamZ = camZ - z
+        val len = sqrt(toCamX * toCamX + toCamZ * toCamZ).coerceAtLeast(0.001f)
+        val rightX = toCamZ / len
+        val rightZ = -toCamX / len
+        val fwdX = sin(yaw)
+        val fwdZ = -cos(yaw)
+        val sideDot = fwdX * rightX + fwdZ * rightZ
+        val flipU = sideDot > 0.08f
+        val useLunge = aggressive || (state == MonsterState.PATROL && abs(sideDot) > 0.65f)
 
-        // Pelvis & gaunt hunched torso + exposed rib bars
-        part(skinMesh, 0f, 1.16f, 0f, 0.46f, 0.22f, 0.26f)
-        part(skinMesh, 0f, 1.56f, hunch * 0.28f, 0.56f, 0.68f, 0.28f, pitch = -hunch)
-        for (ry in listOf(1.38f, 1.52f, 1.66f)) {
-            part(skinMesh, 0f, ry, hunch * 0.28f + 0.14f, 0.48f, 0.05f, 0.06f, pitch = -hunch, r = tr * 0.55f, g = tg * 0.42f, b = tb * 0.42f)
+        val hover = if (jumpscare) 0.02f else (0.04f + sin(animTime * (1.9f + agitation * 1.4f)) * (0.045f + agitation * 0.02f))
+        // Occasional sharp unnatural head-twitch snap
+        val twitchWave = sin(animTime * 2.7f) * sin(animTime * 6.9f)
+        val twitch = headYawOffset * 1.8f + (if (twitchWave > 0.78f || agitation > 0.7f) sin(animTime * 27f) * (0.28f + agitation * 0.25f) else 0f)
+        val leanFwd = if (aggressive) 0.24f else 0.06f
+
+        val height = (if (useLunge) 2.24f else 2.22f) * scale
+        val width = (if (useLunge) 1.62f else 1.50f) * scale
+        val cols = if (highDetail) 6 else 4
+        val rows = if (highDetail) 10 else 6
+
+        val tr: Float; val tg: Float; val tb: Float
+        when {
+            isSilhouetteOnly -> { tr = 0.56f; tg = 0.62f; tb = 0.64f }
+            state == MonsterState.CHASE || state == MonsterState.ATTACK || jumpscare -> { tr = 1.04f; tg = 0.90f; tb = 0.88f }
+            else -> { tr = 0.96f; tg = 0.98f; tb = 0.98f }
         }
 
-        // Broad bony shoulders & unnaturally long clawed arms
-        part(skinMesh, 0f, 1.88f, hunch * 0.44f, 0.82f, 0.16f, 0.24f)
-        val armSwingL = if (state == MonsterState.ATTACK || jumpscare) -1.25f else -stride * 0.85f - 0.18f
-        val armSwingR = if (state == MonsterState.ATTACK || jumpscare) -1.35f + sin(animTime * 9f) * 0.4f else stride * 0.85f - 0.18f
-        part(skinMesh, -0.44f, 1.38f, hunch * 0.4f + sin(-armSwingL) * 0.34f, 0.12f, 1.04f, 0.13f, pitch = armSwingL)
-        part(skinMesh, 0.44f, 1.38f, hunch * 0.4f + sin(-armSwingR) * 0.34f, 0.12f, 1.04f, 0.13f, pitch = armSwingR)
-        // Jagged bloodied claws
-        part(skinMesh, -0.44f, 0.86f, hunch * 0.4f + sin(-armSwingL) * 0.72f, 0.16f, 0.26f, 0.08f, r = tr * 0.65f, g = tg * 0.2f, b = tb * 0.2f)
-        part(skinMesh, 0.44f, 0.86f, hunch * 0.4f + sin(-armSwingR) * 0.72f, 0.16f, 0.26f, 0.08f, r = tr * 0.65f, g = tg * 0.2f, b = tb * 0.2f)
+        val target = if (useLunge) lungeMesh else idleMesh
+        target.deformedBillboard(
+            x = x, baseY = hover, z = z,
+            camX = camX, camZ = camZ,
+            width = width, height = height,
+            cols = cols, rows = rows,
+            time = animTime,
+            agitation = agitation,
+            headTwitch = twitch,
+            leanFwd = leanFwd,
+            flipU = flipU,
+            tr = tr, tg = tg, tb = tb,
+        )
 
-        // Twitching elongated skull-like head & hollow glowing eyes
-        val twitch = if (jumpscare) sin(animTime * 28f) * 0.25f else sin(animTime * 3.7f) * 0.07f
-        val hy = if (jumpscare) 1.72f else 2.12f
-        val hFwd = hunch * 0.56f + (if (jumpscare) 0.18f else 0f)
-        part(skinMesh, 0f, hy, hFwd, 0.34f, 0.40f, 0.36f, extraYaw = headYawOffset + twitch)
-        // Gap jaw (drops open wider during chase/attack/jumpscare)
-        val jawDrop = if (jumpscare || state == MonsterState.ATTACK || state == MonsterState.CHASE) 0.10f else 0.03f
-        part(skinMesh, 0f, hy - 0.18f - jawDrop, hFwd + 0.06f, 0.24f, 0.12f, 0.26f, extraYaw = headYawOffset + twitch, r = 0.24f, g = 0.08f, b = 0.08f)
-
-        // Glowing hollow eyes visible in the dark fog
-        val eyeR = 1.0f
-        val eyeG = if (state == MonsterState.CHASE || jumpscare) 0.22f else 0.68f
-        val eyeB = if (state == MonsterState.CHASE || jumpscare) 0.16f else 0.46f
-        val eyeSize = if (jumpscare) 0.065f else 0.048f
-        val eyeYaw = yaw + headYawOffset + twitch
-        val efx = sin(eyeYaw); val efz = -cos(eyeYaw)
-        val erx = cos(eyeYaw); val erz = sin(eyeYaw)
-        val headX = x + fx * hFwd
-        val headZ = z + fz * hFwd
-        emissiveMesh.box(headX + erx * -0.08f + efx * 0.19f, hy + bob + 0.05f, headZ + erz * -0.08f + efz * 0.19f, eyeSize, eyeSize * 0.7f, 0.03f, yawRad = -eyeYaw, r = eyeR, g = eyeG, b = eyeB)
-        emissiveMesh.box(headX + erx * 0.08f + efx * 0.19f, hy + bob + 0.05f, headZ + erz * 0.08f + efz * 0.19f, eyeSize, eyeSize * 0.7f, 0.03f, yawRad = -eyeYaw, r = eyeR, g = eyeG, b = eyeB)
+        // Soft dark grounding mist pool beneath the ghost
+        shadowMesh.groundQuad(x, 0.015f, z, 0.72f * scale, 0.72f * scale, 0.06f, 0.08f, 0.09f)
+        return useLunge
     }
 }

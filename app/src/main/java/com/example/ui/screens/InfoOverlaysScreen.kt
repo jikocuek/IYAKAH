@@ -54,8 +54,11 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.model.DocumentDef
 import com.example.game.model.HospitalLore
+import com.example.ui.components.HorrorGlassPanel
+import com.example.ui.components.horrorCornerBrackets
 import com.example.ui.theme.CinzelFontFamily
 import com.example.ui.theme.DeepCrimsonVeil
+import com.example.ui.theme.GlassSlate
 import com.example.ui.theme.VoidObsidian
 
 private data class ControlGuideItem(
@@ -78,10 +81,9 @@ fun ControlsOverlay(onClose: () -> Unit) {
     )
 
     OverlayBackdrop(onDismiss = onClose) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 740.dp)
@@ -123,8 +125,8 @@ fun ControlsOverlay(onClose: () -> Unit) {
 private fun ControlGuideCard(item: ControlGuideItem, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+        color = GlassSlate.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
         modifier = modifier,
     ) {
         Row(
@@ -157,10 +159,9 @@ private fun ControlGuideCard(item: ControlGuideItem, modifier: Modifier = Modifi
 @Composable
 fun CreditsOverlay(onClose: () -> Unit) {
     OverlayBackdrop(onDismiss = onClose) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            bracketColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.38f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 720.dp)
@@ -178,11 +179,16 @@ fun CreditsOverlay(onClose: () -> Unit) {
                 ) {
                     // Left spotlight card for jiko
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)),
                         modifier = Modifier
                             .weight(0.82f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .horrorCornerBrackets(
+                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f),
+                                length = 10.dp,
+                                inset = 5.dp,
+                            ),
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -280,10 +286,10 @@ fun DocumentOverlay(
     onClose: () -> Unit,
 ) {
     OverlayBackdrop(onDismiss = onClose) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
+        HorrorGlassPanel(
+            shape = RoundedCornerShape(16.dp),
+            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 760.dp)

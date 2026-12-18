@@ -5,15 +5,16 @@
     <string name="game_title_line_2">ESCAPE 3D</string>
     <string name="game_title_display">HORROR ESCAPE 3D</string>
     <string name="game_tagline">KABUR ATAU MATI</string>
-    <string name="game_version">v1.1.0</string>
+    <string name="game_version">v1.2.0</string>
     <string name="developer_name">jiko</string>
     <string name="developer_presents">SEBUAH KARYA DARI</string>
     <string name="developer_by_label">DIKEMBANGKAN OLEH</string>
     <string name="developer_credit_inline">Karya jiko</string>
     <string name="intro_tap_skip">Ketuk untuk melewati</string>
     <string name="game_engine_badge">RSU ST. JUDE • BANGSAL IV</string>
-    <string name="game_platform_note">Android 3D • Landskap</string>
+    <string name="game_platform_note">Android 3D • Remastered</string>
     <string name="menu_rec_badge">REC • LIVE 3D</string>
+    <string name="menu_audio_badge">AUDIO 3D</string>
 
     <string name="menu_play">MULAI BERMAIN</string>
     <string name="menu_new_game">PERMAINAN BARU</string>
@@ -59,6 +60,8 @@
     <string name="hud_btn_map">PETA</string>
     <string name="hud_btn_pause">JEDA</string>
     <string name="hud_tape_playing">MEMUTAR KASET</string>
+    <string name="hud_fps_format">%1$d FPS</string>
+    <string name="hud_ms_format">%1$.0fms</string>
 
     <string name="toast_checkpoint_saved">Checkpoint tersimpan</string>
     <string name="toast_checkpoint_loaded">Checkpoint dimuat</string>
@@ -84,6 +87,7 @@
     <string name="cd_keypad_backspace">Hapus angka</string>
     <string name="cd_keypad_submit">Kirim kode</string>
     <string name="cd_toggle_objective">Tampilkan atau sembunyikan detail misi</string>
+    <string name="cd_ghost_scare">Penampakan Subjek Nol</string>
 
     <string name="pause_title">PERMAINAN DIJEDA</string>
     <string name="pause_status_label">STATUS MISI AKTIF</string>
@@ -175,6 +179,7 @@
     <string name="settings_film_grain">EFEK GRAIN FILM</string>
     <string name="settings_invert_y">BALIK SUMBU Y</string>
     <string name="settings_haptics">GETARAN (HAPTIK)</string>
+    <string name="settings_show_fps">TAMPILKAN FPS REAL-TIME</string>
     <string name="settings_reset">ATUR ULANG</string>
 
     <string name="credits_title">KREDIT</string>

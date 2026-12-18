@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -55,7 +56,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -67,8 +67,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -88,7 +93,13 @@ import com.example.game.model.InteractTargetKind
 import com.example.game.model.MonsterState
 import com.example.game.model.StealthLevel
 import com.example.ui.components.FirstPersonTouchControls
+import com.example.ui.components.FpsOverlayBadge
+import com.example.ui.components.horrorCornerBrackets
 import com.example.ui.theme.BioGreen
+import com.example.ui.theme.EmergencyCrimson
+import com.example.ui.theme.FpsAmber
+import com.example.ui.theme.GlassHighlight
+import com.example.ui.theme.GlassSlate
 import com.example.ui.theme.IbmPlexMonoFontFamily
 import com.example.ui.theme.VoidObsidian
 import com.example.ui.theme.WarmFilament
@@ -116,6 +127,9 @@ fun GameHudScreen(
     onOpenInventory: () -> Unit,
     onOpenMap: () -> Unit,
     onPause: () -> Unit,
+    showFps: Boolean = false,
+    fps: Int = 60,
+    frameMs: Float = 16.7f,
     modifier: Modifier = Modifier,
 ) {
     var objectiveExpanded by remember { mutableStateOf(true) }
@@ -176,21 +190,41 @@ fun GameHudScreen(
                 .widthIn(max = if (wideLandscape) 256.dp else 218.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
+            val objShape = RoundedCornerShape(10.dp)
             Surface(
                 onClick = { objectiveExpanded = !objectiveExpanded },
-                shape = RoundedCornerShape(3.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.74f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
+                shape = objShape,
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("objective_tracker"),
             ) {
-                Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                Row(
+                    modifier = Modifier
+                        .clip(objShape)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(GlassSlate.copy(alpha = 0.84f), VoidObsidian.copy(alpha = 0.88f)),
+                            ),
+                        )
+                        .horrorCornerBrackets(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                            length = 7.dp,
+                            strokeWidth = 1.dp,
+                            inset = 3.dp,
+                        )
+                        .height(IntrinsicSize.Min),
+                ) {
                     Box(
                         modifier = Modifier
                             .width(3.dp)
                             .fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.primary),
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(WarmFilament, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                                ),
+                            ),
                     )
                     Column(
                         modifier = Modifier
@@ -254,14 +288,20 @@ fun GameHudScreen(
 
             // Slim stamina bar (only visible while regenerating/consuming)
             if (hud.stamina < 99f) {
-                LinearProgressIndicator(
-                    progress = { (hud.stamina / 100f).coerceIn(0f, 1f) },
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f),
-                    trackColor = VoidObsidian.copy(alpha = 0.55f),
+                Box(
                     modifier = Modifier
-                        .width(126.dp)
-                        .height(3.dp),
-                )
+                        .width(134.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(VoidObsidian.copy(alpha = 0.65f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth((hud.stamina / 100f).coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.primary, WarmFilament))),
+                    )
+                }
             }
         }
 
@@ -288,7 +328,7 @@ fun GameHudScreen(
                 Surface(
                     color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.88f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
-                    shape = RoundedCornerShape(2.dp),
+                    shape = RoundedCornerShape(9.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.hud_hiding),
@@ -312,9 +352,9 @@ fun GameHudScreen(
             AnimatedVisibility(visible = dangerSpec != null, enter = fadeIn(), exit = fadeOut()) {
                 dangerSpec?.let { (text, tint) ->
                     Surface(
-                        color = VoidObsidian.copy(alpha = 0.72f),
-                        border = BorderStroke(1.dp, tint.copy(alpha = 0.75f)),
-                        shape = RoundedCornerShape(2.dp),
+                        color = GlassSlate.copy(alpha = 0.82f),
+                        border = BorderStroke(1.dp, tint.copy(alpha = 0.82f)),
+                        shape = RoundedCornerShape(9.dp),
                     ) {
                         Text(
                             text = text,
@@ -340,9 +380,9 @@ fun GameHudScreen(
             AnimatedVisibility(visible = hud.objectiveBanner != null, enter = fadeIn(), exit = fadeOut()) {
                 hud.objectiveBanner?.let { banner ->
                     Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                        color = GlassSlate.copy(alpha = 0.90f),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                        shape = RoundedCornerShape(2.dp),
+                        shape = RoundedCornerShape(10.dp),
                     ) {
                         Text(
                             text = banner,
@@ -359,9 +399,9 @@ fun GameHudScreen(
             AnimatedVisibility(visible = toastMessage != null, enter = fadeIn(), exit = fadeOut()) {
                 toastMessage?.let { msg ->
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
-                        shape = RoundedCornerShape(2.dp),
+                        color = GlassSlate.copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
+                        shape = RoundedCornerShape(10.dp),
                     ) {
                         Text(
                             text = msg,
@@ -413,6 +453,10 @@ fun GameHudScreen(
                 )
             }
 
+            if (showFps) {
+                FpsOverlayBadge(fps = fps, frameMs = frameMs)
+            }
+
             AnimatedVisibility(visible = isSaving, enter = fadeIn(), exit = fadeOut()) {
                 SavingPulseChip()
             }
@@ -447,11 +491,20 @@ fun GameHudScreen(
                         InteractTargetKind.REAGENT_STATION -> Icons.Default.Science
                         InteractTargetKind.EXIT_TERMINAL, InteractTargetKind.PICKUP -> Icons.Default.TouchApp
                     }
+                    val interactPulse = rememberInfiniteTransition(label = "interact_pulse")
+                    val borderAlpha by interactPulse.animateFloat(
+                        initialValue = 0.58f,
+                        targetValue = 1.0f,
+                        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+                        label = "interact_border_alpha",
+                    )
+                    val promptShape = RoundedCornerShape(12.dp)
                     Surface(
                         onClick = onInteract,
-                        shape = RoundedCornerShape(4.dp),
-                        color = VoidObsidian.copy(alpha = 0.88f),
-                        border = BorderStroke(1.5.dp, accent),
+                        shape = promptShape,
+                        color = Color.Transparent,
+                        border = BorderStroke(1.4.dp, accent.copy(alpha = borderAlpha)),
+                        shadowElevation = 6.dp,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .widthIn(max = 360.dp)
@@ -460,7 +513,20 @@ fun GameHudScreen(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .clip(promptShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(GlassSlate.copy(alpha = 0.92f), VoidObsidian.copy(alpha = 0.94f)),
+                                    ),
+                                )
+                                .horrorCornerBrackets(
+                                    color = accent.copy(alpha = 0.58f),
+                                    length = 8.dp,
+                                    strokeWidth = 1.2.dp,
+                                    inset = 4.dp,
+                                )
+                                .padding(horizontal = 17.dp, vertical = 10.dp),
                         ) {
                             Icon(
                                 imageVector = icon,
@@ -487,13 +553,13 @@ fun GameHudScreen(
             ) {
                 hud.subtitle?.let { line ->
                     Surface(
-                        color = VoidObsidian.copy(alpha = 0.84f),
+                        color = GlassSlate.copy(alpha = 0.88f),
                         border = BorderStroke(
                             1.dp,
                             if (hud.subtitleWarning) MaterialTheme.colorScheme.secondary
-                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.62f),
                         ),
-                        shape = RoundedCornerShape(3.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.widthIn(max = 460.dp),
                     ) {
                         Text(
@@ -515,32 +581,60 @@ fun GameHudScreen(
 
 @Composable
 private fun VitalsChip(hud: HudSnapshot) {
+    val hpFraction by animateFloatAsState(
+        targetValue = (hud.health / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(240),
+        label = "hp_bar_frac",
+    )
+    val hpColor = when {
+        hud.health >= 60f -> BioGreen
+        hud.health >= 35f -> FpsAmber
+        else -> EmergencyCrimson
+    }
+    val heartScale = if (hud.health < 45f) {
+        val beat = rememberInfiniteTransition(label = "hp_beat")
+        beat.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.24f,
+            animationSpec = infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Reverse),
+            label = "hp_beat_scale",
+        ).value
+    } else 1.0f
+
     Surface(
-        shape = RoundedCornerShape(3.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.66f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+        shape = RoundedCornerShape(9.dp),
+        color = GlassSlate.copy(alpha = 0.78f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.62f)),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                val hpLow = hud.health < 50f
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(
                     imageVector = Icons.Default.Favorite,
                     contentDescription = stringResource(R.string.hud_health),
-                    tint = if (hpLow) MaterialTheme.colorScheme.secondary else BioGreen,
-                    modifier = Modifier.size(12.dp),
-                )
-                LinearProgressIndicator(
-                    progress = { (hud.health / 100f).coerceIn(0f, 1f) },
-                    color = if (hpLow) MaterialTheme.colorScheme.secondary else BioGreen,
-                    trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                    tint = hpColor,
                     modifier = Modifier
-                        .width(34.dp)
-                        .height(4.dp),
+                        .size(12.dp)
+                        .scale(heartScale),
                 )
+                Box(
+                    modifier = Modifier
+                        .width(38.dp)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(hpFraction)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(hpColor),
+                    )
+                }
             }
 
             if (hud.hasFlashlight) {
@@ -583,9 +677,9 @@ private fun StealthNoiseChip(stealth: StealthLevel, noiseLevel: Float) {
         StealthLevel.DETECTED -> Triple(R.string.hud_stealth_detected, Icons.Default.Visibility, MaterialTheme.colorScheme.error)
     }
     Surface(
-        shape = RoundedCornerShape(3.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.66f),
-        border = BorderStroke(1.dp, tint.copy(alpha = if (stealth == StealthLevel.DETECTED) 0.9f else 0.45f)),
+        shape = RoundedCornerShape(9.dp),
+        color = GlassSlate.copy(alpha = 0.78f),
+        border = BorderStroke(1.dp, tint.copy(alpha = if (stealth == StealthLevel.DETECTED) 0.92f else 0.52f)),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -620,6 +714,7 @@ private fun StealthNoiseChip(stealth: StealthLevel, noiseLevel: Float) {
                         modifier = Modifier
                             .width(2.5.dp)
                             .height(heights[idx])
+                            .clip(RoundedCornerShape(1.5.dp))
                             .background(
                                 if (lit) {
                                     if (idx == 2) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
@@ -664,9 +759,9 @@ private fun MiniCompassBar(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Surface(
-            shape = RoundedCornerShape(3.dp),
-            color = VoidObsidian.copy(alpha = 0.66f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.58f)),
+            shape = RoundedCornerShape(9.dp),
+            color = GlassSlate.copy(alpha = 0.78f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.66f)),
             modifier = Modifier
                 .width(if (compact) 156.dp else 208.dp)
                 .height(26.dp),
@@ -724,7 +819,28 @@ private fun MiniCompassBar(
                     lineTo(ox - dr, oy)
                     close()
                 }
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(accentColor.copy(alpha = if (offEdge) 0.32f else 0.55f), Color.Transparent),
+                        center = Offset(ox, oy),
+                        radius = dr * 2.5f,
+                    ),
+                    radius = dr * 2.5f,
+                    center = Offset(ox, oy),
+                )
                 drawPath(diamond, color = accentColor.copy(alpha = if (offEdge) 0.7f else 1f))
+
+                // Soft horizontal fade-out vignette on compass left/right edges
+                val edgeFadeW = w * 0.16f
+                drawRect(
+                    brush = Brush.horizontalGradient(listOf(VoidObsidian.copy(alpha = 0.85f), Color.Transparent), 0f, edgeFadeW),
+                    size = Size(edgeFadeW, h),
+                )
+                drawRect(
+                    brush = Brush.horizontalGradient(listOf(Color.Transparent, VoidObsidian.copy(alpha = 0.85f)), w - edgeFadeW, w),
+                    topLeft = Offset(w - edgeFadeW, 0f),
+                    size = Size(edgeFadeW, h),
+                )
 
                 // Center heading caret at top
                 val caret = Path().apply {
@@ -739,9 +855,9 @@ private fun MiniCompassBar(
 
         if (objectiveDistanceMeters > 0) {
             Surface(
-                shape = RoundedCornerShape(3.dp),
-                color = VoidObsidian.copy(alpha = 0.66f),
-                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.6f)),
+                shape = RoundedCornerShape(9.dp),
+                color = GlassSlate.copy(alpha = 0.78f),
+                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.65f)),
                 modifier = Modifier.height(26.dp),
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
@@ -774,9 +890,9 @@ private fun ActiveTapeMiniPlayer(
     onStop: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(3.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.75f)),
+        shape = RoundedCornerShape(10.dp),
+        color = GlassSlate.copy(alpha = 0.88f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.78f)),
         modifier = Modifier
             .widthIn(min = 190.dp, max = 256.dp)
             .testTag("active_tape_player"),
@@ -805,14 +921,20 @@ private fun ActiveTapeMiniPlayer(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    color = MaterialTheme.colorScheme.tertiary,
-                    trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.5.dp),
-                )
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress.coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.tertiary),
+                    )
+                }
             }
             IconButton(
                 onClick = onStop,
@@ -838,11 +960,12 @@ private fun HudUtilityButton(
     testTag: String,
     badgeCount: Int = 0,
 ) {
+    val btnShape = RoundedCornerShape(10.dp)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(3.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
+        shape = btnShape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.74f)),
         modifier = Modifier
             .size(width = 50.dp, height = 48.dp)
             .testTag(testTag),
@@ -850,6 +973,22 @@ private fun HudUtilityButton(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(btnShape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(GlassSlate.copy(alpha = 0.84f), VoidObsidian.copy(alpha = 0.88f)),
+                    ),
+                )
+                .drawBehind {
+                    drawLine(
+                        color = GlassHighlight,
+                        start = Offset(8.dp.toPx(), 0.75.dp.toPx()),
+                        end = Offset(size.width - 8.dp.toPx(), 0.75.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                },
         ) {
             if (badgeCount > 0) {
                 BadgedBox(
@@ -898,8 +1037,8 @@ private fun SavingPulseChip() {
         label = "saving_alpha",
     )
     Surface(
-        shape = RoundedCornerShape(2.dp),
-        color = VoidObsidian.copy(alpha = 0.78f),
+        shape = RoundedCornerShape(8.dp),
+        color = GlassSlate.copy(alpha = 0.84f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
         modifier = Modifier
             .alpha(alpha)
