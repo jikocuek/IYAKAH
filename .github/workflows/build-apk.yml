@@ -1,0 +1,463 @@
+name: Build Universal APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Jenis build APK universal'
+        required: true
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - debug
+          - release
+      run_tests:
+        description: 'Jalankan unit test sebelum build APK'
+        required: false
+        default: true
+        type: boolean
+      clean_build:
+        description: 'Jalankan gradlew clean sebelum build (opsional)'
+        required: false
+        default: false
+        type: boolean
+      build_aab:
+        description: 'Bangun juga file AAB (jika secret release tersedia)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build-universal-apk:
+    name: Build Android Universal APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version_name: ${{ steps.meta.outputs.version_name }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      has_release_apk: ${{ steps.plan.outputs.build_release }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Read app version metadata
+        id: meta
+        run: |
+          set -euo pipefail
+          VERSION_NAME="$(grep -oE 'versionName[[:space:]]*=[[:space:]]*"[^"]+"' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)"/\1/')"
+          VERSION_CODE="$(grep -oE 'versionCode[[:space:]]*=[[:space:]]*[0-9]+' app/build.gradle.kts | head -n 1 | sed -E 's/.*=[[:space:]]*//')"
+          VERSION_NAME="${VERSION_NAME:-1.0.0}"
+          VERSION_CODE="${VERSION_CODE:-1}"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "Detected version: v${VERSION_NAME} (code ${VERSION_CODE})"
+
+      - name: Determine build plan
+        id: plan
+        env:
+          INPUT_BUILD_TYPE: ${{ inputs.build_type || 'auto' }}
+          INPUT_RUN_TESTS: ${{ inputs.run_tests }}
+          INPUT_CLEAN_BUILD: ${{ inputs.clean_build }}
+          INPUT_BUILD_AAB: ${{ inputs.build_aab }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          HAS_RELEASE_KEY="false"
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${STORE_PASSWORD:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
+            HAS_RELEASE_KEY="true"
+          fi
+
+          BUILD_DEBUG="false"
+          BUILD_RELEASE="false"
+          case "${INPUT_BUILD_TYPE}" in
+            debug)
+              BUILD_DEBUG="true"
+              ;;
+            release)
+              if [ "${HAS_RELEASE_KEY}" != "true" ]; then
+                echo "::error::Build release membutuhkan GitHub Secrets: KEYSTORE_BASE64, STORE_PASSWORD, dan KEY_PASSWORD (keyAlias: upload). Gunakan mode 'auto' atau 'debug' untuk build tanpa secret."
+                exit 1
+              fi
+              BUILD_RELEASE="true"
+              ;;
+            auto|*)
+              BUILD_DEBUG="true"
+              if [ "${HAS_RELEASE_KEY}" = "true" ]; then
+                BUILD_RELEASE="true"
+              else
+                echo "::notice::Secret keystore release belum diatur. Membangun Universal Debug APK yang siap dipasang di semua perangkat Android."
+              fi
+              ;;
+          esac
+
+          BUILD_AAB="false"
+          if [ "${INPUT_BUILD_AAB:-false}" = "true" ]; then
+            if [ "${HAS_RELEASE_KEY}" = "true" ]; then
+              BUILD_AAB="true"
+            else
+              echo "::warning::Build AAB dilewati karena secret keystore release belum diatur."
+            fi
+          fi
+
+          RUN_TESTS="true"
+          if [ "${INPUT_RUN_TESTS:-true}" = "false" ]; then
+            RUN_TESTS="false"
+          fi
+
+          CLEAN_BUILD="false"
+          if [ "${INPUT_CLEAN_BUILD:-false}" = "true" ]; then
+            CLEAN_BUILD="true"
+          fi
+
+          echo "has_release_key=${HAS_RELEASE_KEY}" >> "$GITHUB_OUTPUT"
+          echo "build_debug=${BUILD_DEBUG}" >> "$GITHUB_OUTPUT"
+          echo "build_release=${BUILD_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "build_aab=${BUILD_AAB}" >> "$GITHUB_OUTPUT"
+          echo "run_tests=${RUN_TESTS}" >> "$GITHUB_OUTPUT"
+          echo "clean_build=${CLEAN_BUILD}" >> "$GITHUB_OUTPUT"
+          echo "Plan -> debug=${BUILD_DEBUG}, release=${BUILD_RELEASE}, aab=${BUILD_AAB}, tests=${RUN_TESTS}, clean=${CLEAN_BUILD}"
+
+      - name: Setup JDK 21 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      # Matches app/build.gradle.kts: compileSdk = release(37) { minorApiLevel = 0 } -> package platforms;android-37.0, targetSdk = 37 (no legacy 'tools' package)
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+
+      - name: Accept Android SDK licenses and verify packages
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "${SDK_ROOT}" ]; then
+            echo "::error::ANDROID_HOME dan ANDROID_SDK_ROOT tidak ditemukan setelah setup Android SDK."
+            exit 1
+          fi
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          LICENSE_STATUS="${PIPESTATUS[1]}"
+          set -o pipefail
+          if [ "${LICENSE_STATUS}" -ne 0 ]; then
+            echo "::error::sdkmanager --licenses gagal dengan exit code ${LICENSE_STATUS}."
+            exit "${LICENSE_STATUS}"
+          fi
+          sdkmanager --list_installed
+
+      - name: Check Gradle wrapper
+        id: wrapper
+        run: |
+          set -euo pipefail
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            sed -i 's/\r$//' gradlew
+            chmod +x gradlew
+            echo "has_wrapper=true" >> "$GITHUB_OUTPUT"
+            echo "version=" >> "$GITHUB_OUTPUT"
+            echo "cmd=./gradlew" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::gradle-wrapper.jar tidak ditemukan, menggunakan Gradle 9.3.1 dari setup-gradle."
+            echo "has_wrapper=false" >> "$GITHUB_OUTPUT"
+            echo "version=9.3.1" >> "$GITHUB_OUTPUT"
+            echo "cmd=gradle" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate Gradle wrapper
+        if: steps.wrapper.outputs.has_wrapper == 'true'
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ steps.wrapper.outputs.version }}
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Prepare debug keystore
+        run: |
+          set -euo pipefail
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+              echo "Decoded debug.keystore from debug.keystore.base64"
+            else
+              keytool -genkeypair -noprompt -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=zychocuwek,C=ID"
+              echo "Generated ephemeral debug.keystore"
+            fi
+          fi
+
+      - name: Prepare release keystore
+        if: steps.plan.outputs.build_release == 'true' || steps.plan.outputs.build_aab == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${KEYSTORE_BASE64}" | tr -d '\r\n' | base64 -d > "${RUNNER_TEMP}/upload-key.jks"
+          echo "Decoded release keystore to RUNNER_TEMP"
+
+      - name: Clean Gradle outputs (optional)
+        if: steps.plan.outputs.clean_build == 'true'
+        env:
+          GRADLE_CMD: ${{ steps.wrapper.outputs.cmd }}
+        run: |
+          "${GRADLE_CMD}" clean --no-daemon --stacktrace
+
+      - name: Resolve dependencies and compile debug sources
+        env:
+          GRADLE_CMD: ${{ steps.wrapper.outputs.cmd }}
+        run: |
+          "${GRADLE_CMD}" :app:compileDebugKotlin --no-daemon --stacktrace
+
+      - name: Run unit tests
+        if: steps.plan.outputs.run_tests == 'true'
+        env:
+          GRADLE_CMD: ${{ steps.wrapper.outputs.cmd }}
+        run: |
+          "${GRADLE_CMD}" :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Build Universal Debug APK
+        if: steps.plan.outputs.build_debug == 'true'
+        env:
+          GRADLE_CMD: ${{ steps.wrapper.outputs.cmd }}
+        run: |
+          "${GRADLE_CMD}" :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Build Universal Release APK
+        if: steps.plan.outputs.build_release == 'true'
+        env:
+          GRADLE_CMD: ${{ steps.wrapper.outputs.cmd }}
+          KEYSTORE_PATH: ${{ runner.temp }}/upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          "${GRADLE_CMD}" :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Build Release AAB (optional)
+        if: steps.plan.outputs.build_aab == 'true'
+        env:
+          GRADLE_CMD: ${{ steps.wrapper.outputs.cmd }}
+          KEYSTORE_PATH: ${{ runner.temp }}/upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          "${GRADLE_CMD}" :app:bundleRelease --no-daemon --stacktrace
+
+      - name: Package, verify universal ABIs, and generate SHA-256
+        id: package
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          BUILD_DEBUG: ${{ steps.plan.outputs.build_debug }}
+          BUILD_RELEASE: ${{ steps.plan.outputs.build_release }}
+          BUILD_AAB: ${{ steps.plan.outputs.build_aab }}
+          HAS_RELEASE_KEY: ${{ steps.plan.outputs.has_release_key }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/debug dist/release dist/aab
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          APKSIGNER="$(find "${SDK_ROOT}/build-tools" -maxdepth 2 -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "${APKSIGNER}" ]; then
+            echo "::error::apksigner tidak ditemukan di ${SDK_ROOT}/build-tools."
+            exit 1
+          fi
+
+          {
+            echo "## Horror Escape 3D — Universal APK Build"
+            echo ""
+            echo "- **Developer:** \`zychocuwek\`"
+            echo "- **Versi:** \`v${VERSION_NAME}\` (versionCode \`${VERSION_CODE}\`)"
+            echo "- **Format:** Universal APK (tanpa ABI/density split)"
+            echo ""
+            echo "| Varian | File | Ukuran | Arsitektur (ABI) | Tanda Tangan | SHA-256 |"
+            echo "| --- | --- | --- | --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          verify_apk() {
+            local variant="$1"
+            local src="$2"
+            local dest_dir="$3"
+            local dest_name="$4"
+            local dest="${dest_dir}/${dest_name}"
+
+            if [ ! -s "${src}" ]; then
+              echo "::error::File APK ${variant} tidak ditemukan atau kosong: ${src}"
+              exit 1
+            fi
+
+            cp "${src}" "${dest}"
+            local size
+            size="$(du -h "${dest}" | cut -f1)"
+            local sha
+            sha="$(sha256sum "${dest}" | awk '{print $1}')"
+            (cd "${dest_dir}" && sha256sum "${dest_name}" > SHA256SUMS.txt)
+
+            local abis
+            abis="$(unzip -Z1 "${dest}" | grep -E '^lib/[^/]+/.*\.so$' | cut -d/ -f2 | sort -u | paste -sd ', ' - || true)"
+            if [ -z "${abis}" ]; then
+              abis="Universal (semua ABI, tanpa .so)"
+            fi
+
+            if ! "${APKSIGNER}" verify --min-sdk-version 24 "${dest}"; then
+              echo "::error::Verifikasi tanda tangan APK gagal untuk ${dest_name}."
+              exit 1
+            fi
+
+            echo "| ${variant} | \`${dest_name}\` | ${size} | ${abis} | Valid | \`${sha:0:16}…\` |" >> "$GITHUB_STEP_SUMMARY"
+            echo "Verified ${dest_name}: ${size} | ABIs: ${abis} | Sig: Valid | SHA256: ${sha}"
+          }
+
+          DEBUG_READY="false"
+          if [ "${BUILD_DEBUG}" = "true" ]; then
+            SRC_DEBUG="app/build/outputs/apk/debug/app-debug.apk"
+            [ -f "${SRC_DEBUG}" ] || SRC_DEBUG="app/build/outputs/apk/debug/app-universal-debug.apk"
+            verify_apk "Debug" "${SRC_DEBUG}" "dist/debug" "HorrorEscape3D-v${VERSION_NAME}-universal-debug.apk"
+            DEBUG_READY="true"
+          fi
+
+          RELEASE_READY="false"
+          if [ "${BUILD_RELEASE}" = "true" ]; then
+            SRC_RELEASE="app/build/outputs/apk/release/app-release.apk"
+            [ -f "${SRC_RELEASE}" ] || SRC_RELEASE="app/build/outputs/apk/release/app-universal-release.apk"
+            verify_apk "Release" "${SRC_RELEASE}" "dist/release" "HorrorEscape3D-v${VERSION_NAME}-universal-release.apk"
+            RELEASE_READY="true"
+          fi
+
+          AAB_READY="false"
+          if [ "${BUILD_AAB}" = "true" ]; then
+            SRC_AAB="app/build/outputs/bundle/release/app-release.aab"
+            if [ ! -s "${SRC_AAB}" ]; then
+              echo "::error::File AAB tidak ditemukan atau kosong: ${SRC_AAB}"
+              exit 1
+            fi
+            DEST_AAB="HorrorEscape3D-v${VERSION_NAME}-release.aab"
+            cp "${SRC_AAB}" "dist/aab/${DEST_AAB}"
+            (cd dist/aab && sha256sum "${DEST_AAB}" > SHA256SUMS.txt)
+            AAB_SIZE="$(du -h "dist/aab/${DEST_AAB}" | cut -f1)"
+            echo "| AAB | \`${DEST_AAB}\` | ${AAB_SIZE} | Universal Bundle | Signed | lihat artifact |" >> "$GITHUB_STEP_SUMMARY"
+            AAB_READY="true"
+          fi
+
+          echo "debug_apk_ready=${DEBUG_READY}" >> "$GITHUB_OUTPUT"
+          echo "release_apk_ready=${RELEASE_READY}" >> "$GITHUB_OUTPUT"
+          echo "aab_ready=${AAB_READY}" >> "$GITHUB_OUTPUT"
+
+          if [ "${HAS_RELEASE_KEY}" != "true" ]; then
+            {
+              echo ""
+              echo "> **Catatan Release:** Untuk membangun **Universal Release APK** bertanda tangan secara otomatis, tambahkan 3 GitHub Actions Secrets berikut (dengan \`keyAlias\` = \`upload\`):"
+              echo "> \`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, dan \`KEY_PASSWORD\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Universal Debug APK
+        if: success() && steps.package.outputs.debug_apk_ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: HorrorEscape3D-v${{ steps.meta.outputs.version_name }}-universal-debug-apk
+          path: dist/debug/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload Universal Release APK
+        if: success() && steps.package.outputs.release_apk_ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: HorrorEscape3D-v${{ steps.meta.outputs.version_name }}-universal-release-apk
+          path: dist/release/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload Release AAB
+        if: success() && steps.package.outputs.aab_ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: HorrorEscape3D-v${{ steps.meta.outputs.version_name }}-release-aab
+          path: dist/aab/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload unit test report
+        if: always() && steps.plan.outputs.run_tests == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Clean up temporary keystores
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}/upload-key.jks" debug.keystore
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build-universal-apk
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download built artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: 'HorrorEscape3D-*'
+          path: release-files
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          VERSION_NAME: ${{ needs.build-universal-apk.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          rm -f release-files/SHA256SUMS.txt
+          (
+            cd release-files
+            bins=(*.apk *.aab)
+            if [ "${#bins[@]}" -gt 0 ]; then
+              sha256sum "${bins[@]}" > SHA256SUMS.txt
+            fi
+          )
+          assets=(release-files/*)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::Tidak ada file artifact yang siap dirilis."
+            exit 1
+          fi
+          if gh release view "${TAG_NAME}" > /dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" "${assets[@]}" --clobber
+          else
+            gh release create "${TAG_NAME}" "${assets[@]}" \
+              --title "Horror Escape 3D ${TAG_NAME}" \
+              --notes "Build Universal APK otomatis untuk **Horror Escape 3D** v${VERSION_NAME} oleh **zychocuwek**."
+          fi

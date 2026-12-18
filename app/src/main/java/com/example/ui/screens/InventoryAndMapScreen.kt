@@ -1,0 +1,716 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.game.model.AreaId
+import com.example.game.model.HospitalLore
+import com.example.game.model.HudSnapshot
+import com.example.game.model.ItemCategory
+import com.example.game.model.ItemDef
+import com.example.game.model.ItemIds
+import com.example.game.model.MissionDef
+import com.example.game.model.TileType
+import com.example.game.world.HospitalMap
+import com.example.ui.theme.BioGreen
+import com.example.ui.theme.CryoCyan
+import com.example.ui.theme.IbmPlexMonoFontFamily
+import com.example.ui.theme.VoidObsidian
+import kotlin.math.cos
+import kotlin.math.sin
+
+@Composable
+fun InventoryOverlay(
+    hud: HudSnapshot,
+    onUseItem: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedItemId by remember { mutableStateOf<String?>(null) }
+
+    val (gearCount, docCount, tapeCount) = remember(hud.inventory) {
+        var g = 0
+        var d = 0
+        var t = 0
+        for ((id, qty) in hud.inventory) {
+            if (qty <= 0) continue
+            when (HospitalLore.items[id]?.category) {
+                ItemCategory.GEAR, ItemCategory.KEY, ItemCategory.CONSUMABLE, ItemCategory.QUEST -> g += qty
+                ItemCategory.DOCUMENT -> d += 1
+                ItemCategory.TAPE -> t += 1
+                null -> Unit
+            }
+        }
+        Triple(g, d, t)
+    }
+
+    val entries: List<Pair<ItemDef, Int>> = remember(hud.inventory, selectedTab) {
+        hud.inventory.entries.mapNotNull { (id, qty) ->
+            val def = HospitalLore.items[id] ?: return@mapNotNull null
+            val match = when (selectedTab) {
+                0 -> def.category in listOf(ItemCategory.GEAR, ItemCategory.KEY, ItemCategory.CONSUMABLE, ItemCategory.QUEST)
+                1 -> def.category == ItemCategory.DOCUMENT
+                else -> def.category == ItemCategory.TAPE
+            }
+            if (match && qty > 0) def to qty else null
+        }.sortedBy { it.first.name }
+    }
+
+    val selectedDef = selectedItemId?.let { HospitalLore.items[it] }
+        ?.takeIf { def -> entries.any { it.first.id == def.id } }
+        ?: entries.firstOrNull()?.first
+
+    OverlayBackdrop(onDismiss = onClose) {
+        Surface(
+            shape = RoundedCornerShape(4.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 780.dp)
+                .fillMaxHeight(0.92f)
+                .testTag("inventory_modal"),
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                OverlayHeader(title = stringResource(R.string.inventory_title), onClose = onClose)
+                Spacer(Modifier.height(6.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    val tabs = listOf(
+                        stringResource(R.string.inventory_tab_items, gearCount),
+                        stringResource(R.string.inventory_tab_docs, docCount),
+                        stringResource(R.string.inventory_tab_tapes, tapeCount),
+                    )
+                    tabs.forEachIndexed { idx, label ->
+                        val active = selectedTab == idx
+                        Surface(
+                            onClick = { selectedTab = idx; selectedItemId = null },
+                            shape = RoundedCornerShape(3.dp),
+                            color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                            border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("inv_tab_$idx"),
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.height(8.dp))
+
+                BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                    val wide = maxWidth >= 440.dp
+                    if (entries.isEmpty()) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Inventory2,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.outlineVariant,
+                                modifier = Modifier.size(36.dp),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            val emptyText = when (selectedTab) {
+                                0 -> stringResource(R.string.inventory_empty_items)
+                                1 -> stringResource(R.string.inventory_empty_docs)
+                                else -> stringResource(R.string.inventory_empty_tapes)
+                            }
+                            Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else if (wide) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+                            InventoryList(entries, selectedDef?.id, { selectedItemId = it }, Modifier.weight(0.95f).fillMaxHeight())
+                            InspectPanel(selectedDef, hud, onUseItem, Modifier.weight(1.15f).fillMaxHeight())
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                            InventoryList(entries, selectedDef?.id, { selectedItemId = it }, Modifier.weight(1f).fillMaxWidth())
+                            InspectPanel(selectedDef, hud, onUseItem, Modifier.weight(1f).fillMaxWidth())
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InventoryList(
+    entries: List<Pair<ItemDef, Int>>,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier,
+) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
+        items(entries, key = { it.first.id }) { (def, qty) ->
+            val selected = def.id == selectedId
+            Surface(
+                onClick = { onSelect(def.id) },
+                shape = RoundedCornerShape(3.dp),
+                color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("inv_item_${def.id}"),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Icon(
+                        imageVector = iconForItem(def),
+                        contentDescription = null,
+                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(19.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = def.name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (qty > 1) {
+                        Text(
+                            text = "x$qty",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InspectPanel(
+    def: ItemDef?,
+    hud: HudSnapshot,
+    onUseItem: (String) -> Unit,
+    modifier: Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(3.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+        modifier = modifier,
+    ) {
+        if (def == null) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(18.dp)) {
+                Text(stringResource(R.string.inventory_select_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(iconForItem(def), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(categoryLabelRes(def.category)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                        Text(
+                            text = def.name,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                Spacer(Modifier.height(8.dp))
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(def.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if ((def.id == ItemIds.FLASHLIGHT || def.id == ItemIds.BATTERY) && hud.hasFlashlight) {
+                        Text(
+                            text = stringResource(R.string.inventory_charge_format, hud.battery.toInt()),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    if (def.id == ItemIds.MEDKIT) {
+                        Text(
+                            text = stringResource(R.string.inventory_health_format, hud.health.toInt()),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (hud.health < 50f) MaterialTheme.colorScheme.secondary else BioGreen,
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                val actionLabel = when (def.category) {
+                    ItemCategory.CONSUMABLE -> stringResource(R.string.action_use)
+                    ItemCategory.DOCUMENT -> stringResource(R.string.action_read)
+                    ItemCategory.TAPE -> stringResource(R.string.action_play_tape)
+                    else -> null
+                }
+                if (actionLabel != null) {
+                    Button(
+                        onClick = { onUseItem(def.id) },
+                        shape = RoundedCornerShape(3.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("inv_use_button"),
+                    ) {
+                        Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+                    }
+                } else if (def.category == ItemCategory.KEY || def.category == ItemCategory.QUEST) {
+                    Text(
+                        text = stringResource(R.string.inventory_auto_use_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun categoryLabelRes(category: ItemCategory): Int = when (category) {
+    ItemCategory.GEAR -> R.string.inventory_cat_gear
+    ItemCategory.KEY -> R.string.inventory_cat_key
+    ItemCategory.CONSUMABLE -> R.string.inventory_cat_consumable
+    ItemCategory.QUEST -> R.string.inventory_cat_quest
+    ItemCategory.DOCUMENT -> R.string.inventory_cat_document
+    ItemCategory.TAPE -> R.string.inventory_cat_tape
+}
+
+private fun iconForItem(def: ItemDef): ImageVector = when (def.id) {
+    ItemIds.FLASHLIGHT -> Icons.Default.FlashlightOn
+    ItemIds.BATTERY -> Icons.Default.BatteryChargingFull
+    ItemIds.MEDKIT -> Icons.Default.MedicalServices
+    ItemIds.LAB_KEYCARD -> Icons.Default.Badge
+    ItemIds.BLACKBOX_DRIVE -> Icons.Default.Usb
+    else -> when (def.category) {
+        ItemCategory.KEY -> Icons.Default.Key
+        ItemCategory.DOCUMENT -> Icons.Default.Description
+        ItemCategory.TAPE -> Icons.Default.GraphicEq
+        else -> Icons.Default.Inventory2
+    }
+}
+
+@Composable
+fun HospitalMapOverlay(
+    map: HospitalMap,
+    hud: HudSnapshot,
+    mission: MissionDef,
+    onClose: () -> Unit,
+) {
+    val visitedColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.36f)
+    val unvisitedColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.42f)
+    val wallColor = MaterialTheme.colorScheme.outline
+    val lockedColor = MaterialTheme.colorScheme.secondary
+    val unlockedColor = BioGreen
+    val playerColor = MaterialTheme.colorScheme.primary
+    val goalColor = MaterialTheme.colorScheme.primary
+    val labelColor = MaterialTheme.colorScheme.onSurface
+
+    val textMeasurer = rememberTextMeasurer()
+    val roomLabelStyle = remember {
+        TextStyle(
+            fontFamily = IbmPlexMonoFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 7.5.sp,
+            letterSpacing = 0.4.sp,
+        )
+    }
+
+    val areaCentroids: Map<AreaId, Pair<Float, Float>> = remember(map) {
+        val sums = mutableMapOf<AreaId, Triple<Float, Float, Int>>()
+        for (z in 0 until HospitalMap.ROWS) {
+            for (x in 0 until HospitalMap.COLS) {
+                if (map.getTile(x, z) != TileType.FLOOR) continue
+                val area = map.getAreaAtCell(x, z)
+                val prev = sums[area]
+                sums[area] = if (prev == null) Triple(x + 0.5f, z + 0.5f, 1)
+                else Triple(prev.first + x + 0.5f, prev.second + z + 0.5f, prev.third + 1)
+            }
+        }
+        sums.mapValues { (_, v) -> (v.first / v.third) to (v.second / v.third) }
+    }
+
+    val mapAspect = HospitalMap.COLS.toFloat() / HospitalMap.ROWS.toFloat()
+
+    OverlayBackdrop(onDismiss = onClose) {
+        Surface(
+            shape = RoundedCornerShape(4.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 780.dp)
+                .fillMaxHeight(0.92f)
+                .testTag("map_modal"),
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                OverlayHeader(title = stringResource(R.string.map_title), onClose = onClose)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.height(10.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) {
+                    // Left pane: blueprint canvas dynamically fitted inside available width & height
+                    BoxWithConstraints(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1.32f)
+                            .fillMaxHeight(),
+                    ) {
+                        val availAspect = if (maxHeight > 0.dp) maxWidth / maxHeight else mapAspect
+                        val fitModifier = if (availAspect > mapAspect) {
+                            Modifier.fillMaxHeight().aspectRatio(mapAspect)
+                        } else {
+                            Modifier.fillMaxWidth().aspectRatio(mapAspect)
+                        }
+                        Surface(
+                            color = VoidObsidian,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            shape = RoundedCornerShape(2.dp),
+                            modifier = fitModifier,
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+                                val cellPx = minOf(size.width / HospitalMap.COLS, size.height / HospitalMap.ROWS)
+                                val ox = (size.width - cellPx * HospitalMap.COLS) * 0.5f
+                                val oz = (size.height - cellPx * HospitalMap.ROWS) * 0.5f
+
+                                for (z in 0 until HospitalMap.ROWS) {
+                                    for (x in 0 until HospitalMap.COLS) {
+                                        val t = map.getTile(x, z)
+                                        val area = map.getAreaAtCell(x, z)
+                                        val visited = area in hud.visitedAreas
+                                        val tl = Offset(ox + x * cellPx, oz + z * cellPx)
+                                        val sz = Size(cellPx + 0.5f, cellPx + 0.5f)
+                                        when (t) {
+                                            TileType.FLOOR -> drawRect(if (visited) visitedColor else unvisitedColor, tl, sz)
+                                            TileType.GLASS -> drawRect(CryoCyan.copy(alpha = 0.28f), tl, sz)
+                                            TileType.DOOR -> {
+                                                val door = map.doorsByCell[x to z]
+                                                val isUnlocked = door != null && door.id in hud.unlockedDoors
+                                                drawRect(
+                                                    if (isUnlocked) unlockedColor.copy(alpha = 0.78f) else lockedColor.copy(alpha = 0.9f),
+                                                    tl,
+                                                    sz,
+                                                )
+                                            }
+                                            else -> drawRect(wallColor.copy(alpha = 0.24f), tl, sz, style = Stroke(width = 0.6f))
+                                        }
+                                    }
+                                }
+
+                                // Subtle room short-labels
+                                if (cellPx >= 6.5f) {
+                                    for ((area, centroid) in areaCentroids) {
+                                        val visited = area in hud.visitedAreas
+                                        val alpha = if (visited) 0.72f else 0.28f
+                                        val layout = textMeasurer.measure(
+                                            area.shortLabel,
+                                            roomLabelStyle.copy(color = labelColor.copy(alpha = alpha)),
+                                        )
+                                        val lx = ox + centroid.first * cellPx - layout.size.width * 0.5f
+                                        val lz = oz + centroid.second * cellPx - layout.size.height * 0.5f
+                                        drawText(layout, topLeft = Offset(lx, lz))
+                                    }
+                                }
+
+                                // Objective beacon
+                                val gx = ox + (mission.targetX / HospitalMap.CELL) * cellPx
+                                val gz = oz + (mission.targetZ / HospitalMap.CELL) * cellPx
+                                drawCircle(goalColor.copy(alpha = 0.24f), radius = cellPx * 1.25f, center = Offset(gx, gz))
+                                drawCircle(goalColor, radius = cellPx * 0.65f, center = Offset(gx, gz), style = Stroke(width = 1.8.dp.toPx()))
+
+                                // Player directional arrow
+                                val px = ox + (hud.playerX / HospitalMap.CELL) * cellPx
+                                val pz = oz + (hud.playerZ / HospitalMap.CELL) * cellPx
+                                val fx = sin(hud.playerYaw)
+                                val fz = -cos(hud.playerYaw)
+                                val rx = cos(hud.playerYaw)
+                                val rz = sin(hud.playerYaw)
+                                val r = cellPx * 0.78f
+                                val arrow = Path().apply {
+                                    moveTo(px + fx * r, pz + fz * r)
+                                    lineTo(px - fx * r * 0.55f + rx * r * 0.55f, pz - fz * r * 0.55f + rz * r * 0.55f)
+                                    lineTo(px - fx * r * 0.55f - rx * r * 0.55f, pz - fz * r * 0.55f - rz * r * 0.55f)
+                                    close()
+                                }
+                                drawPath(arrow, color = playerColor)
+                            }
+                        }
+                    }
+
+                    // Right pane: sector info, active mission, legend, exploration stats
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .weight(0.88f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(R.string.map_sector_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                            Text(hud.areaName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        }
+
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                            shape = RoundedCornerShape(3.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "${stringResource(R.string.map_mission_label)} • ${stringResource(R.string.hud_mission_format, mission.index)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    if (hud.objectiveDistanceMeters > 0) {
+                                        Text(
+                                            text = stringResource(R.string.hud_distance_format, hud.objectiveDistanceMeters),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.tertiary,
+                                        )
+                                    }
+                                }
+                                Text(mission.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp), color = MaterialTheme.colorScheme.onSurface)
+                                Text(mission.directive, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+
+                        Text(stringResource(R.string.map_legend_title), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                LegendDot(playerColor, stringResource(R.string.map_legend_you), modifier = Modifier.weight(1f))
+                                LegendDot(goalColor, stringResource(R.string.map_legend_goal), outlineOnly = true, modifier = Modifier.weight(1f))
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                LegendDot(lockedColor, stringResource(R.string.map_legend_locked), modifier = Modifier.weight(1f))
+                                LegendDot(unlockedColor, stringResource(R.string.map_legend_unlocked), modifier = Modifier.weight(1f))
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                LegendDot(MaterialTheme.colorScheme.tertiary, stringResource(R.string.map_legend_visited), modifier = Modifier.weight(1f))
+                                LegendDot(MaterialTheme.colorScheme.outlineVariant, stringResource(R.string.map_legend_unvisited), modifier = Modifier.weight(1f))
+                            }
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+
+                        Text(stringResource(R.string.map_progress_title), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(R.string.map_stat_sectors, hud.visitedAreas.size, AreaId.entries.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.map_stat_files, hud.readDocuments.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.map_stat_tapes, hud.playedTapes.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(if (hud.hasBlackbox) R.string.map_blackbox_found else R.string.map_blackbox_missing),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (hud.hasBlackbox) BioGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(
+    color: Color,
+    label: String,
+    outlineOnly: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .then(
+                    if (outlineOnly) Modifier.border(1.5.dp, color, CircleShape)
+                    else Modifier.background(color, CircleShape),
+                ),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun OverlayBackdrop(
+    @Suppress("UNUSED_PARAMETER") onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(VoidObsidian.copy(alpha = 0.80f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            )
+            .displayCutoutPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun OverlayHeader(
+    title: String,
+    onClose: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 19.sp, lineHeight = 24.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onClose, modifier = Modifier.testTag("overlay_close_button")) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = stringResource(R.string.cd_close),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

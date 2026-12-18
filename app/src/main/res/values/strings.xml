@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Horror Escape 3D</string>
+    <string name="game_title_line_1">HORROR</string>
+    <string name="game_title_line_2">ESCAPE 3D</string>
+    <string name="game_title_display">HORROR ESCAPE 3D</string>
+    <string name="game_tagline">KABUR ATAU MATI</string>
+    <string name="game_version">v1.1.0</string>
+    <string name="developer_name">zychocuwek</string>
+    <string name="developer_presents">SEBUAH KARYA DARI</string>
+    <string name="developer_by_label">DIKEMBANGKAN OLEH</string>
+    <string name="developer_credit_inline">Karya zychocuwek</string>
+    <string name="intro_tap_skip">Ketuk untuk melewati</string>
+    <string name="game_engine_badge">RSU ST. JUDE • BANGSAL IV</string>
+    <string name="game_platform_note">Android 3D • Landskap</string>
+    <string name="menu_rec_badge">REC • LIVE 3D</string>
+
+    <string name="menu_play">MULAI BERMAIN</string>
+    <string name="menu_new_game">PERMAINAN BARU</string>
+    <string name="menu_continue">LANJUTKAN</string>
+    <string name="menu_watch_trailer">TRAILER</string>
+    <string name="menu_settings">PENGATURAN</string>
+    <string name="menu_credits">KREDIT</string>
+    <string name="menu_quit">KELUAR</string>
+    <string name="menu_skip_trailer">LEWATI</string>
+    <string name="menu_local_save_hint">Simpanan lokal aktif</string>
+    <string name="menu_battery_label">BATERAI 100%</string>
+    <string name="menu_endings_format">AKHIR %1$d/3</string>
+    <string name="menu_save_summary_format">Misi %1$d/12 • %2$s • %3$s</string>
+
+    <string name="hud_objective">TUJUAN</string>
+    <string name="hud_mission_format">MISI %1$d/12</string>
+    <string name="hud_battery_format">%1$d%%</string>
+    <string name="hud_health">DARAH</string>
+    <string name="hud_stamina">STAMINA</string>
+    <string name="hud_hiding">TERSEMBUNYI — TAHAN NAPAS</string>
+    <string name="hud_power_off">LISTRIK DARURAT</string>
+    <string name="hud_power_on">LISTRIK AKTIF</string>
+    <string name="hud_beam_wide">LEBAR</string>
+    <string name="hud_beam_focus">FOKUS</string>
+    <string name="hud_quick_turn">180°</string>
+    <string name="hud_danger_chase">IA MELIHATMU — LARI!</string>
+    <string name="hud_danger_search">IA ADA DI DEKATMU</string>
+    <string name="hud_danger_investigate">IA MENDENGAR SESUATU</string>
+    <string name="hud_saving">MENYIMPAN…</string>
+    <string name="hud_stealth_hidden">TERSEMBUNYI</string>
+    <string name="hud_stealth_silent">SENYAP</string>
+    <string name="hud_stealth_cautious">WASPADA</string>
+    <string name="hud_stealth_exposed">TERANG</string>
+    <string name="hud_stealth_detected">TERDETEKSI</string>
+    <string name="hud_compass_n">U</string>
+    <string name="hud_compass_e">T</string>
+    <string name="hud_compass_s">S</string>
+    <string name="hud_compass_w">B</string>
+    <string name="hud_distance_format">%1$dm</string>
+    <string name="hud_quick_medkit">P3K (%1$d)</string>
+    <string name="hud_quick_battery">BATERAI (%1$d)</string>
+    <string name="hud_btn_inv">TAS</string>
+    <string name="hud_btn_map">PETA</string>
+    <string name="hud_btn_pause">JEDA</string>
+    <string name="hud_tape_playing">MEMUTAR KASET</string>
+
+    <string name="toast_checkpoint_saved">Checkpoint tersimpan</string>
+    <string name="toast_checkpoint_loaded">Checkpoint dimuat</string>
+    <string name="toast_progress_saved">Progres berhasil disimpan</string>
+    <string name="toast_no_valid_save">Data simpanan tidak valid. Memulai permainan baru.</string>
+
+    <string name="cd_pause">Jeda permainan</string>
+    <string name="cd_inventory">Buka inventaris</string>
+    <string name="cd_map">Buka denah rumah sakit</string>
+    <string name="cd_flashlight">Nyalakan atau matikan senter</string>
+    <string name="cd_beam_mode">Ubah sorotan senter</string>
+    <string name="cd_crouch">Jongkok atau berdiri</string>
+    <string name="cd_sprint">Tahan untuk berlari</string>
+    <string name="cd_quick_turn">Putar balik 180 derajat</string>
+    <string name="cd_quick_medkit">Gunakan kotak P3K</string>
+    <string name="cd_quick_battery">Gunakan baterai cadangan</string>
+    <string name="cd_stop_tape">Hentikan pemutaran kaset</string>
+    <string name="cd_interact">Interaksi dengan objek</string>
+    <string name="cd_close">Tutup panel</string>
+    <string name="cd_joystick">Analog pergerakan</string>
+    <string name="cd_ending_art">Ilustrasi akhir cerita</string>
+    <string name="cd_xray_art">Hasil rontgen Subjek Nol</string>
+    <string name="cd_keypad_backspace">Hapus angka</string>
+    <string name="cd_keypad_submit">Kirim kode</string>
+    <string name="cd_toggle_objective">Tampilkan atau sembunyikan detail misi</string>
+
+    <string name="pause_title">PERMAINAN DIJEDA</string>
+    <string name="pause_status_label">STATUS MISI AKTIF</string>
+    <string name="pause_resume">LANJUTKAN</string>
+    <string name="pause_save">SIMPAN MANUAL</string>
+    <string name="pause_load_checkpoint">MUAT CHECKPOINT</string>
+    <string name="pause_controls">PANDUAN KONTROL</string>
+    <string name="pause_main_menu">MENU UTAMA</string>
+    <string name="pause_restart">ULANGI DARI AWAL</string>
+
+    <string name="controls_title">PANDUAN KONTROL</string>
+    <string name="controls_subtitle">Skema kendali layar sentuh mode landskap</string>
+    <string name="controls_move_title">Analog Kiri</string>
+    <string name="controls_move_desc">Geser untuk berjalan. Dorong penuh ke depan untuk berlari otomatis.</string>
+    <string name="controls_look_title">Geser Layar</string>
+    <string name="controls_look_desc">Usap area bebas di layar untuk menoleh dan mengarahkan senter.</string>
+    <string name="controls_interact_title">Tombol Interaksi</string>
+    <string name="controls_interact_desc">Muncul saat dekat item, pintu, panel, atau loker persembunyian.</string>
+    <string name="controls_flash_title">Senter &amp; Sorotan</string>
+    <string name="controls_flash_desc">Nyalakan senter dan pilih mode LEBAR atau FOKUS jarak jauh.</string>
+    <string name="controls_crouch_title">Jongkok (Senyap)</string>
+    <string name="controls_crouch_desc">Meredam suara langkah dan memperkecil jarak pandang monster.</string>
+    <string name="controls_sprint_title">Lari &amp; Putar 180°</string>
+    <string name="controls_sprint_desc">Tahan tombol lari untuk kabur; ketuk 180° untuk berbalik cepat.</string>
+    <string name="controls_quick_title">Akses Cepat</string>
+    <string name="controls_quick_desc">Tombol P3K dan Baterai otomatis muncul saat darah atau daya menipis.</string>
+    <string name="controls_hide_title">Bersembunyi</string>
+    <string name="controls_hide_desc">Masuk ke loker besi saat tidak terlihat. Senter otomatis padam.</string>
+
+    <string name="confirm_new_game_title">Timpa Data Simpanan?</string>
+    <string name="confirm_new_game_body">Memulai permainan baru akan mengganti simpanan manual dan checkpoint yang ada saat ini.</string>
+    <string name="action_confirm">MULAI BARU</string>
+    <string name="action_cancel">BATAL</string>
+    <string name="action_back">KEMBALI</string>
+    <string name="action_done">SELESAI</string>
+    <string name="action_use">GUNAKAN</string>
+    <string name="action_read">BACA BERKAS</string>
+    <string name="action_play_tape">PUTAR KASET</string>
+
+    <string name="inventory_title">INVENTARIS &amp; BUKTI</string>
+    <string name="inventory_tab_items">ALAT (%1$d)</string>
+    <string name="inventory_tab_docs">BERKAS (%1$d/5)</string>
+    <string name="inventory_tab_tapes">KASET (%1$d/4)</string>
+    <string name="inventory_empty_items">Belum ada perlengkapan yang dibawa.</string>
+    <string name="inventory_empty_docs">Belum ada dokumen yang ditemukan.</string>
+    <string name="inventory_empty_tapes">Belum ada rekaman kaset yang ditemukan.</string>
+    <string name="inventory_select_hint">Pilih item di samping untuk melihat detail.</string>
+    <string name="inventory_charge_format">Daya Senter Saat Ini: %1$d%%</string>
+    <string name="inventory_health_format">Kondisi Darah: %1$d%%</string>
+    <string name="inventory_auto_use_hint">Digunakan otomatis pada kunci atau pintu yang sesuai.</string>
+    <string name="inventory_cat_gear">PERLENGKAPAN</string>
+    <string name="inventory_cat_key">KUNCI &amp; AKSES</string>
+    <string name="inventory_cat_consumable">KONSUMSI</string>
+    <string name="inventory_cat_quest">BARANG BUKTI</string>
+    <string name="inventory_cat_document">DOKUMEN ARSIP</string>
+    <string name="inventory_cat_tape">REKAMAN AUDIO</string>
+
+    <string name="map_title">DENAH RUMAH SAKIT</string>
+    <string name="map_sector_label">SEKTOR SAAT INI</string>
+    <string name="map_mission_label">MISI AKTIF</string>
+    <string name="map_legend_title">KETERANGAN</string>
+    <string name="map_legend_you">Posisimu</string>
+    <string name="map_legend_goal">Tujuan Misi</string>
+    <string name="map_legend_locked">Pintu Terkunci</string>
+    <string name="map_legend_unlocked">Pintu Terbuka</string>
+    <string name="map_legend_visited">Sudah Dijelajahi</string>
+    <string name="map_legend_unvisited">Belum Dijelajahi</string>
+    <string name="map_progress_title">PROGRES EKSPLORASI</string>
+    <string name="map_stat_sectors">Sektor %1$d/%2$d</string>
+    <string name="map_stat_files">Berkas %1$d/5</string>
+    <string name="map_stat_tapes">Kaset %1$d/4</string>
+    <string name="map_blackbox_found">Blackbox: Ditemukan</string>
+    <string name="map_blackbox_missing">Blackbox: Belum</string>
+
+    <string name="settings_title">PENGATURAN</string>
+    <string name="settings_section_display">GRAFIS &amp; KAMERA</string>
+    <string name="settings_section_audio">AUDIO &amp; BANTUAN</string>
+    <string name="settings_graphics">KUALITAS GRAFIS</string>
+    <string name="settings_quality_low">RENDAH</string>
+    <string name="settings_quality_med">SEDANG</string>
+    <string name="settings_quality_high">TINGGI</string>
+    <string name="settings_sensitivity">SENSITIVITAS KAMERA</string>
+    <string name="settings_brightness">KECERAHAN</string>
+    <string name="settings_master_vol">VOLUME UTAMA</string>
+    <string name="settings_music_vol">MUSIK &amp; SUASANA</string>
+    <string name="settings_sfx_vol">EFEK SUARA</string>
+    <string name="settings_subtitles">SUBTITEL</string>
+    <string name="settings_compass">MINI-KOMPAS &amp; ARAH</string>
+    <string name="settings_film_grain">EFEK GRAIN FILM</string>
+    <string name="settings_invert_y">BALIK SUMBU Y</string>
+    <string name="settings_haptics">GETARAN (HAPTIK)</string>
+    <string name="settings_reset">ATUR ULANG</string>
+
+    <string name="credits_title">KREDIT</string>
+    <string name="credits_subtitle">ARSIP INSIDEN RSU ST. JUDE MEMORIAL</string>
+    <string name="credits_dev_note">Terima kasih telah memainkan Horror Escape 3D. Gunakan earphone untuk pengalaman horor maksimal.</string>
+
+    <string name="gameover_title">KAMU TEWAS</string>
+    <string name="gameover_subtitle">Subjek Nol kembali merenggut nyawa saksi di Bangsal IV.</string>
+    <string name="gameover_stats_format">MISI %1$d / 12  •  %2$s  •  %3$s</string>
+
+    <string name="ending_truth_title">KEBENARAN TERUNGKAP</string>
+    <string name="ending_truth_tag">AKHIR SEJATI • 1 DARI 3</string>
+    <string name="ending_truth_body">Sebelum menyelinap keluar dari pagar keliling, kamu berhasil memancarkan data Blackbox Lazarus ke seluruh pemancar darurat terbuka. Saat fajar menyingsing, tim penahanan mengepung RSU St. Jude Memorial. Apa pun yang tersisa di ruang bawah tanah tidak akan pernah lagi terkubur dalam kebisuan.</string>
+
+    <string name="ending_coverup_title">SAKSI BISU</string>
+    <string name="ending_coverup_tag">AKHIR RAHASIA • 2 DARI 3</string>
+    <string name="ending_coverup_body">Kamu menghancurkan drive Blackbox di bawah kunci pintu baja lalu berlari menembus kabut dingin. Tidak ada sirene yang menyusulmu. Di balik gerbang Bangsal IV yang terkunci rapat, lampu darurat merah perlahan meredup—menunggu korban berikutnya terbangun.</string>
+
+    <string name="ending_alone_title">KABUR SENDIRIAN</string>
+    <string name="ending_alone_tag">AKHIR STANDAR • 3 DARI 3</string>
+    <string name="ending_alone_body">Kamu mendobrak pintu darurat dan terhuyung keluar menyambut dinginnya pagi. Kamu selamat malam ini, namun kebenaran di balik Proyek Lazarus tetap tersegel di bawah beton—dan suara langkah kaki itu masih terngiang di dalam gelap.</string>
+
+    <string name="stat_time">WAKTU</string>
+    <string name="stat_files">BERKAS</string>
+    <string name="stat_tapes">KASET</string>
+    <string name="stat_endings">AKHIR</string>
+    <string name="stat_health">DARAH</string>
+    <string name="stat_battery">BATERAI</string>
+    <string name="stat_mission">MISI</string>
+
+    <string name="exit_choice_title">TERMINAL PINTU DARURAT</string>
+    <string name="exit_choice_body">Kamu membawa Drive Blackbox Proyek Lazarus. Pemancar cadangan di samping pintu baja sedang aktif. Pilih langkah terakhirmu.</string>
+    <string name="exit_choice_broadcast">SIARKAN BUKTI &amp; KABUR</string>
+    <string name="exit_choice_destroy">HANCURKAN &amp; MELARIKAN DIRI</string>
+
+    <string name="puzzle_keypad_title">KUNCI KEAMANAN GENERATOR</string>
+    <string name="puzzle_keypad_hint">Masukkan kode perawatan 4 digit dari laporan di Pos Perawat.</string>
+    <string name="puzzle_keypad_denied">AKSES DITOLAK</string>
+    <string name="puzzle_keypad_granted">KUNCI TERBUKA</string>
+    <string name="puzzle_keypad_status_ready">SIAP INPUT</string>
+
+    <string name="puzzle_gen_title">PANEL GENERATOR CADANGAN</string>
+    <string name="puzzle_gen_hint">Seimbangkan sakelar pemutus daya hingga tepat 110 kW, lalu nyalakan generator.</string>
+    <string name="puzzle_gen_ignite">NYALAKAN GENERATOR</string>
+    <string name="puzzle_gen_overload">BEBAN TIDAK SESUAI — TARGET 110 kW</string>
+    <string name="puzzle_gen_balanced">BEBAN SEIMBANG — SIAP DINYALAKAN</string>
+    <string name="puzzle_gen_target_label">TARGET: 110 kW</string>
+    <string name="puzzle_gen_on">NYALA</string>
+    <string name="puzzle_gen_off">MATI</string>
+
+    <string name="puzzle_lab_title">SINTESIS REAGEN KIMIA</string>
+    <string name="puzzle_lab_hint">Masukkan 3 senyawa sesuai urutan stabil pada Catatan Laboratorium.</string>
+    <string name="puzzle_lab_note_found">CATATAN: Dinginkan (CRYO-4) → Encerkan (SALINE-B) → Netralkan (NEUTRAL-9). Hindari ETHER-7.</string>
+    <string name="puzzle_lab_note_missing">Petunjuk: Periksa Lembar Sintesis Reagen di meja laboratorium sebelah.</string>
+    <string name="puzzle_lab_slot_format">SLOT %1$d</string>
+    <string name="puzzle_lab_slot_empty">KOSONG</string>
+    <string name="puzzle_lab_synthesize">NETRALKAN SEGEL</string>
+    <string name="puzzle_lab_clear">BILAS</string>
+    <string name="puzzle_lab_error">CAMPURAN TIDAK STABIL — DIBILAS</string>
+</resources>
