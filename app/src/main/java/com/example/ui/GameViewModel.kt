@@ -230,6 +230,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
 
     fun finishLoading() {
         val wasActive = _loadingState.value != null
+        simulation.frozenForLoading = false
         _loadingState.value = null
         if (wasActive) {
             audioEngine.play(SoundEvent.DOOR_UNLOCK, volume = 0.55f)
@@ -243,6 +244,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
         }
         simulation.startNewGame()
         val snap = simulation.snapshot()
+        simulation.frozenForLoading = true
         _loadingState.value = LoadingTransition(
             areaName = snap.areaName,
             missionIndex = snap.missionIndex,
@@ -259,6 +261,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
                 _overlay.value = ActiveOverlay.NONE
                 simulation.loadSave(data)
                 val snap = simulation.snapshot()
+                simulation.frozenForLoading = true
                 _loadingState.value = LoadingTransition(
                     areaName = snap.areaName,
                     missionIndex = snap.missionIndex,
@@ -280,6 +283,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), S
                 _overlay.value = ActiveOverlay.NONE
                 simulation.loadSave(data)
                 val snap = simulation.snapshot()
+                simulation.frozenForLoading = true
                 _loadingState.value = LoadingTransition(
                     areaName = snap.areaName,
                     missionIndex = snap.missionIndex,

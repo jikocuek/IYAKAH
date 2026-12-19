@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## v1.1.1 — 2026-12-19
+- **Cinematic Trailer-Style Loading Screen:** Rebuilt `LoadingScreen` around one master timeline (3.9s): letterbox bars slide in, black fades into the darkened live 3D scene, drifting ash motes, slow camera push-in, chapter title slams in with projector flicker + crimson light sweep, film-timeline progress bar with `000%` counter and REC blink, survival tip, then a dissolve into gameplay.
+- **Smoother Animations:** All infinite/entrance animations now read their values in `graphicsLayer`/`drawBehind` lambdas instead of composition (menu title breathing, REC dot, studio intro, saving chip, heartbeat icon, Game Over vignette), removing per-frame recomposition on top of the 3D viewport.
+- **Tidier Main Menu:** Staggered slide-in of title and menu rows, smooth spring press nudge, fixed `SpaceBetween` layout inside the scroll container, trailer letterbox bars slide in and trailer progress bar is interpolated between HUD ticks.
+- **Loading Safety:** The simulation is frozen while the loading screen is visible so the monster cannot act unseen and the wake-up fade plays after loading.
+
 ## v1.1.0 — 2026-12-18
 - **Developer Branding (`jiko`):** Added skippable studio intro splash, main menu credit & watermark, trailer tag, pause signature, credits spotlight card, and ending screen footer.
 - **Full Indonesian Localization:** Translated all UI strings, HUD labels, 12 missions, 13 sectors, items, 5 documents, 4 audio tapes, doors, hiding lockers, pickups, puzzles, prompts, subtitles, toasts, and accessibility descriptions into Indonesian.

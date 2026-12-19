@@ -50,16 +50,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -81,6 +82,17 @@ import com.example.ui.theme.SpaceGroteskFontFamily
 import com.example.ui.theme.TungstenAmber
 import com.example.ui.theme.VoidObsidian
 import kotlinx.coroutines.delay
+
+/** Eased 0..1 entrance value that starts after [delayMs]; read it inside graphicsLayer {} only. */
+@Composable
+private fun rememberEntrance(delayMs: Int, durationMs: Int = 700): State<Float> {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(delayMs.toLong())
+        progress.animateTo(1f, animationSpec = tween(durationMs, easing = FastOutSlowInEasing))
+    }
+    return progress.asState()
+}
 
 @Composable
 fun StudioIntroOverlay(
@@ -104,7 +116,7 @@ fun StudioIntroOverlay(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
-            .alpha(overlayAlpha.value)
+            .graphicsLayer { alpha = overlayAlpha.value }
             .background(
                 Brush.radialGradient(
                     0.0f to DeepCrimsonVeil.copy(alpha = 0.42f),
@@ -122,7 +134,12 @@ fun StudioIntroOverlay(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .alpha(contentAlpha.value)
+                .graphicsLayer {
+                    alpha = contentAlpha.value
+                    val s = 0.96f + 0.04f * contentAlpha.value
+                    scaleX = s
+                    scaleY = s
+                }
                 .padding(horizontal = 32.dp),
         ) {
             Text(
@@ -152,8 +169,9 @@ fun StudioIntroOverlay(
             Spacer(Modifier.height(12.dp))
             Box(
                 modifier = Modifier
-                    .width((190.dp * lineFraction.value).coerceAtLeast(1.dp))
+                    .width(190.dp)
                     .height(1.5.dp)
+                    .graphicsLayer { scaleX = lineFraction.value.coerceAtLeast(0.005f) }
                     .background(
                         Brush.horizontalGradient(
                             listOf(Color.Transparent, EmergencyCrimson, Color.Transparent),
@@ -249,11 +267,20 @@ fun MainMenuScreen(
                 .align(Alignment.CenterStart)
                 .width(if (compactHeight) 320.dp else 348.dp)
                 .fillMaxHeight()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             // Title block — imposing Cinzel serif with dried-blood drop shadow & hairline rule
-            Column(modifier = Modifier.padding(top = if (compactHeight) 0.dp else 6.dp)) {
+            val titleIn = rememberEntrance(delayMs = 60, durationMs = 900)
+            Column(
+                modifier = Modifier
+                    .padding(top = if (compactHeight) 0.dp else 6.dp)
+                    .graphicsLayer {
+                        alpha = titleIn.value
+                        translationY = (1f - titleIn.value) * -16f * density
+                    },
+            ) {
                 Text(
                     text = stringResource(R.string.game_engine_badge),
                     style = MaterialTheme.typography.labelSmall.copy(
@@ -266,7 +293,7 @@ fun MainMenuScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(if (compactHeight) 3.dp else 6.dp))
-                Column(modifier = Modifier.alpha(breath)) {
+                Column(modifier = Modifier.graphicsLayer { alpha = breath }) {
                     Text(
                         text = stringResource(R.string.game_title_line_1),
                         style = MaterialTheme.typography.displayLarge.copy(
@@ -333,6 +360,7 @@ fun MainMenuScreen(
             Column(verticalArrangement = Arrangement.spacedBy(if (compactHeight) 0.dp else 2.dp)) {
                 if (latestSave != null) {
                     HorrorMenuItem(
+                        entranceDelayMs = 260,
                         label = stringResource(R.string.menu_continue),
                         subtitle = stringResource(
                             R.string.menu_save_summary_format,
@@ -345,12 +373,14 @@ fun MainMenuScreen(
                         testTag = "menu_continue_button",
                     )
                     HorrorMenuItem(
+                        entranceDelayMs = 330,
                         label = stringResource(R.string.menu_new_game),
                         onClick = onPlay,
                         testTag = "menu_play_button",
                     )
                 } else {
                     HorrorMenuItem(
+                        entranceDelayMs = 400,
                         label = stringResource(R.string.menu_play),
                         primary = true,
                         onClick = onPlay,
@@ -358,21 +388,25 @@ fun MainMenuScreen(
                     )
                 }
                 HorrorMenuItem(
+                    entranceDelayMs = 470,
                     label = stringResource(R.string.menu_watch_trailer),
                     onClick = onWatchTrailer,
                     testTag = "menu_trailer_button",
                 )
                 HorrorMenuItem(
+                    entranceDelayMs = 540,
                     label = stringResource(R.string.menu_settings),
                     onClick = onSettings,
                     testTag = "menu_settings_button",
                 )
                 HorrorMenuItem(
+                    entranceDelayMs = 610,
                     label = stringResource(R.string.menu_credits),
                     onClick = onCredits,
                     testTag = "menu_credits_button",
                 )
                 HorrorMenuItem(
+                    entranceDelayMs = 680,
                     label = stringResource(R.string.menu_quit),
                     onClick = onQuit,
                     testTag = "menu_quit_button",
@@ -441,7 +475,7 @@ fun MainMenuScreen(
                 Box(
                     modifier = Modifier
                         .size(6.dp)
-                        .alpha(recAlpha)
+                        .graphicsLayer { alpha = recAlpha }
                         .background(EmergencyCrimson, CircleShape),
                 )
                 Text(
@@ -496,6 +530,7 @@ private fun HorrorMenuItem(
     subtitle: String? = null,
     primary: Boolean = false,
     muted: Boolean = false,
+    entranceDelayMs: Int = 0,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -504,6 +539,12 @@ private fun HorrorMenuItem(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "menu_item_scale",
     )
+    val nudge by animateFloatAsState(
+        targetValue = if (pressed) 6f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+        label = "menu_item_nudge",
+    )
+    val entrance = rememberEntrance(delayMs = entranceDelayMs, durationMs = 620)
 
     val bgBrush = if (primary || pressed) {
         Brush.horizontalGradient(
@@ -523,7 +564,9 @@ private fun HorrorMenuItem(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                translationX = if (pressed) 6f else 0f
+                alpha = entrance.value
+                translationX = nudge * density + (1f - entrance.value) * -28f * density
+                transformOrigin = TransformOrigin(0f, 0.5f)
             }
             .clip(RoundedCornerShape(2.dp))
             .background(bgBrush)
@@ -606,11 +649,18 @@ fun TrailerOverlay(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val smoothProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 120, easing = LinearEasing),
+        label = "trailer_progress",
+    )
+    val barsIn = rememberEntrance(delayMs = 0, durationMs = 520)
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(34.dp)
+                .graphicsLayer { translationY = -(1f - barsIn.value) * 34.dp.toPx() }
                 .background(VoidObsidian)
                 .align(Alignment.TopCenter),
         )
@@ -618,6 +668,7 @@ fun TrailerOverlay(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp)
+                .graphicsLayer { translationY = (1f - barsIn.value) * 54.dp.toPx() }
                 .background(VoidObsidian)
                 .align(Alignment.BottomCenter),
         )
@@ -720,8 +771,11 @@ fun TrailerOverlay(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(progress.coerceIn(0f, 1f))
-                        .fillMaxHeight()
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = smoothProgress
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                        }
                         .background(
                             Brush.horizontalGradient(listOf(EmergencyCrimson, ClinicalBone.copy(alpha = 0.85f))),
                         ),

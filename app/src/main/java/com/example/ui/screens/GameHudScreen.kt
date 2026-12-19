@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -71,6 +72,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -597,15 +599,14 @@ private fun VitalsChip(hud: HudSnapshot) {
         hud.health >= 35f -> FpsAmber
         else -> EmergencyCrimson
     }
-    val heartScale = if (hud.health < 45f) {
-        val beat = rememberInfiniteTransition(label = "hp_beat")
-        beat.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 1.24f,
-            animationSpec = infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Reverse),
-            label = "hp_beat_scale",
-        ).value
-    } else 1.0f
+    val lowHealth = hud.health < 45f
+    val heartBeat = rememberInfiniteTransition(label = "hp_beat")
+    val heartBeatScale by heartBeat.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.24f,
+        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "hp_beat_scale",
+    )
 
     Surface(
         shape = tacticalShape(7.dp),
@@ -624,7 +625,11 @@ private fun VitalsChip(hud: HudSnapshot) {
                     tint = hpColor,
                     modifier = Modifier
                         .size(12.dp)
-                        .scale(heartScale),
+                        .graphicsLayer {
+                            val sc = if (lowHealth) heartBeatScale else 1f
+                            scaleX = sc
+                            scaleY = sc
+                        },
                 )
                 SegmentedTelemetryBar(
                     valueFraction = hpFraction,
@@ -1010,10 +1015,10 @@ private fun HudUtilityButton(
 @Composable
 private fun SavingPulseChip() {
     val pulse = rememberInfiniteTransition(label = "saving_pulse")
-    val alpha by pulse.animateFloat(
+    val pulseAlpha by pulse.animateFloat(
         initialValue = 0.45f,
         targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(650, easing = LinearEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(650, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "saving_alpha",
     )
     Surface(
@@ -1021,7 +1026,7 @@ private fun SavingPulseChip() {
         color = VoidObsidian.copy(alpha = 0.86f),
         border = BorderStroke(1.dp, CryoCyan.copy(alpha = 0.70f)),
         modifier = Modifier
-            .alpha(alpha)
+            .graphicsLayer { alpha = pulseAlpha }
             .testTag("hud_saving_indicator"),
     ) {
         Row(

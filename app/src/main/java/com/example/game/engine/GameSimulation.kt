@@ -947,7 +947,16 @@ class GameSimulation(
         monster.repathTimer = 0f
     }
 
-    fun step(rawDt: Float) = synchronized(stateLock) {
+    /** While the cinematic loading screen is up, the world is frozen so nothing can happen unseen. */
+    @Volatile
+    var frozenForLoading: Boolean = false
+
+    fun step(rawDt: Float) {
+        if (frozenForLoading) return
+        stepInternal(rawDt)
+    }
+
+    private fun stepInternal(rawDt: Float) = synchronized(stateLock) {
         val dt = rawDt.coerceIn(0f, 0.05f)
         worldTime += dt
 

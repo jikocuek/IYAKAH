@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -90,13 +91,15 @@ fun GameOverScreen(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    0.0f to DeepCrimsonVeil.copy(alpha = vignettePulse),
-                    0.65f to VoidObsidian.copy(alpha = 0.96f),
-                    1.0f to VoidObsidian,
-                ),
-            )
+            .drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        0.0f to DeepCrimsonVeil.copy(alpha = vignettePulse),
+                        0.65f to VoidObsidian.copy(alpha = 0.96f),
+                        1.0f to VoidObsidian,
+                    ),
+                )
+            }
             .displayCutoutPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp)
