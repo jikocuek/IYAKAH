@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MeetingRoom
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.TouchApp
@@ -515,36 +516,20 @@ fun GameHudScreen(
                     )
                     Surface(
                         onClick = onInteract,
-                        shape = RoundedCornerShape(3.dp),
-                        color = VoidObsidian.copy(alpha = 0.78f),
-                        border = BorderStroke(1.dp, accent.copy(alpha = borderAlpha)),
+                        shape = CircleShape,
+                        color = VoidObsidian.copy(alpha = 0.62f),
+                        border = BorderStroke(2.dp, accent.copy(alpha = borderAlpha)),
                         shadowElevation = 10.dp,
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .widthIn(max = 360.dp)
+                            .size(68.dp)
                             .testTag("interact_button"),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                        ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
-                                imageVector = icon,
-                                contentDescription = stringResource(R.string.cd_interact),
+                                imageVector = Icons.Default.PanTool,
+                                contentDescription = prompt.label,
                                 tint = accent,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = prompt.label,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = ChakraPetchFontFamily,
-                                    fontSize = 13.sp,
-                                    letterSpacing = 1.8.sp,
-                                ),
-                                color = ClinicalBone,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.size(32.dp),
                             )
                         }
                     }

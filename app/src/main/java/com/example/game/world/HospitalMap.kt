@@ -382,6 +382,7 @@ class HospitalMap {
             r = r, g = g, b = b, baseIntensity = intensity, radius = radius,
             flickerSpeed = flickerSpeed, flickerAmount = flickerAmt,
             requiresPower = requiresPower, isEmergency = isEmergency,
+            isEmissiveTube = y >= CEILING_HEIGHT - 0.3f,
             seed = (lights.size * 1.73f) % 10f,
         )
     }
@@ -413,7 +414,7 @@ class HospitalMap {
         // Emergency Dept & Operation Theater
         addLight("l_er_em", 20.5f, 2.8f, 0.96f, 0.19f, 0.15f, 0.72f, 10.5f, flickerSpeed = 2.4f, flickerAmt = 0.25f, isEmergency = true)
         addLight("l_er_pw", 20.5f, 2.8f, 0.76f, 0.92f, 0.88f, 0.95f, 11.0f, requiresPower = true)
-        addLight("l_or", 25.8f, 2.6f, 0.82f, 0.98f, 0.96f, 1.35f, 11.5f, flickerSpeed = 12f, flickerAmt = 0.12f, requiresPower = true, y = 2.65f)
+        addLight("l_or", 25.8f, 2.6f, 0.82f, 0.98f, 0.96f, 1.35f, 11.5f, flickerSpeed = 12f, flickerAmt = 0.12f, requiresPower = true, y = CEILING_HEIGHT - 0.16f)
         addLight("l_or_em", 25.8f, 2.6f, 0.90f, 0.18f, 0.15f, 0.42f, 8.0f, isEmergency = true)
 
         // Storage & South corridors
@@ -444,7 +445,7 @@ class HospitalMap {
         lights += PointLightDef(
             id = id, x = wx(gx), y = 1.05f, z = wz(gz),
             r = r, g = g, b = b, baseIntensity = intensity, radius = radius,
-            isEmissiveTube = isEmissiveOnly, seed = 2.1f,
+            isEmissiveTube = false, seed = 2.1f,
         )
     }
 

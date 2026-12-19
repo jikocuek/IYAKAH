@@ -24,12 +24,12 @@ enum class GraphicsQuality(
 
     companion object {
         fun fromLevel(level: Int): GraphicsQuality =
-            entries.firstOrNull { it.level == level } ?: HIGH
+            entries.firstOrNull { it.level == level } ?: MEDIUM
     }
 }
 
 data class GameSettings(
-    val graphicsQuality: GraphicsQuality = GraphicsQuality.HIGH,
+    val graphicsQuality: GraphicsQuality = GraphicsQuality.MEDIUM,
     val lookSensitivity: Float = 1.0f,
     val brightness: Float = 1.05f,
     val masterVolume: Float = 0.85f,
@@ -62,7 +62,7 @@ class SettingsRepository(private val context: Context) {
 
     val settingsFlow: Flow<GameSettings> = context.settingsDataStore.data.map { prefs: Preferences ->
         GameSettings(
-            graphicsQuality = GraphicsQuality.fromLevel(prefs[Keys.QUALITY] ?: GraphicsQuality.HIGH.level),
+            graphicsQuality = GraphicsQuality.fromLevel(prefs[Keys.QUALITY] ?: GraphicsQuality.MEDIUM.level),
             lookSensitivity = (prefs[Keys.SENSITIVITY] ?: 1.0f).coerceIn(0.4f, 2.2f),
             brightness = (prefs[Keys.BRIGHTNESS] ?: 1.05f).coerceIn(0.65f, 1.65f),
             masterVolume = (prefs[Keys.MASTER_VOL] ?: 0.85f).coerceIn(0f, 1f),

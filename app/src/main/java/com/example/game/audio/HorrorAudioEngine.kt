@@ -649,6 +649,15 @@ class HorrorAudioEngine(context: Context? = null) {
                     Thread.sleep(20)
                     continue
                 }
+                // Musik dijaga tetap hidup: mix diperbarui dari thread audio juga, bukan hanya dari renderer
+                run {
+                    val now = System.nanoTime()
+                    if (now - lastMixUpdateNs >= 65_000_000L) {
+                        val mdt = ((now - lastMixUpdateNs).coerceIn(16_000_000L, 250_000_000L)) / 1_000_000_000f
+                        lastMixUpdateNs = now
+                        updateMusicMix(mdt)
+                    }
+                }
                 val mVol = masterVol
                 // Gently lower synthetic drone when real orchestral BGM tracks are active so they blend cleanly
                 val droneScale = if (musicActive) 0.24f else 1.0f

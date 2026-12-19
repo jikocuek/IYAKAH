@@ -142,6 +142,18 @@ private fun HorrorEscapeApp(
                     onBindGlView(this)
                 }
             },
+            update = { v ->
+                // Skala render dari pengaturan grafis (sebelumnya tidak dipakai) + batas 1280 px agar ringan di HP menengah
+                val dm = v.resources.displayMetrics
+                val longSide = maxOf(dm.widthPixels, dm.heightPixels).toFloat()
+                val sc = minOf(settings.graphicsQuality.renderScale, 1280f / longSide).coerceIn(0.5f, 1f)
+                val w = (dm.widthPixels * sc).toInt().coerceAtLeast(320)
+                val h = (dm.heightPixels * sc).toInt().coerceAtLeast(240)
+                if (v.tag != w to h) {
+                    v.holder.setFixedSize(w, h)
+                    v.tag = w to h
+                }
+            },
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -176,7 +188,7 @@ private fun HorrorEscapeApp(
                 progress = hud.trailerProgress,
                 onSkip = viewModel::returnToMainMenu,
             )
-            GameScreen.PLAYING -> GameHudScreen(
+            GameScreen.PLAYING -> if (loadingState == null) GameHudScreen(
                 hud = hud,
                 subtitlesEnabled = settings.subtitlesEnabled,
                 showCompass = settings.showCompass,
