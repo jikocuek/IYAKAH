@@ -217,7 +217,7 @@ object HospitalLore {
         "DESAIN & KREATIF" to "jiko — Dunia, Cerita & Pengalaman Horor",
         "MESIN & RENDER 3D" to "Native Android OpenGL ES 2.0 • VBO & Shader Filmic ACES",
         "ASET 3D (CC0)" to "Kay Lousberg (kaylousberg.com) — CC0 1.0\nKayKit Furniture Bits 1.0 & Dungeon Remastered 1.0",
-        "ANTARMUKA & KODE" to "Kotlin • Jetpack Compose • Surgical Cryo-Tactical UI",
+        "ANTARMUKA & KODE" to "Kotlin • Jetpack Compose • UI Horor Klasik Sinematik",
         "MUSIK & BACKSOUND" to "Kevin MacLeod (incompetech.com) — CC BY 4.0\nGhost Story • Deep Noise • Unseen Horrors • The Escalation",
         "NARASI TRAILER" to "Voice-Over Indonesia — ElevenLabs (Spuds Oxley)",
         "AUDIO FOLEY & SFX (CC0)" to "Kenney (kenney.nl) — CC0 1.0\nRPG Audio • Impact Sounds • Interface & UI Audio • Sci-Fi Sounds",
@@ -225,7 +225,7 @@ object HospitalLore {
         "AI & SCARE DIRECTOR" to "FSM Stealth 7-Status • Pathfinding A* • Jumpscare Dinamis",
         "PENYIMPANAN" to "Penyimpanan Lokal Terverifikasi (Manual & Auto-Checkpoint)",
         "LATAR LOKASI" to "RSU St. Jude Memorial • 12+ Sektor Terhubung",
-        "TIPOGRAFI" to "Chakra Petch • Space Grotesk • JetBrains Mono",
-        "VERSI" to "v1.4.0 — Edisi Realisme SFX, Properti Terbumi & Lobi Baru",
+        "TIPOGRAFI" to "Cinzel • Space Grotesk • IBM Plex Mono",
+        "VERSI" to "v1.5.0 — Edisi Bersih Sinematik, Denah Baru & SFX Asli",
     )
 }

@@ -5,7 +5,7 @@
     <string name="game_title_line_2">ESCAPE 3D</string>
     <string name="game_title_display">HORROR ESCAPE 3D</string>
     <string name="game_tagline">KABUR ATAU MATI</string>
-    <string name="game_version">v1.4.0</string>
+    <string name="game_version">v1.5.0</string>
     <string name="developer_name">jiko</string>
     <string name="developer_presents">SEBUAH KARYA DARI</string>
     <string name="developer_by_label">DIKEMBANGKAN OLEH</string>
@@ -28,7 +28,7 @@
     <string name="menu_battery_label">BATERAI 100%</string>
     <string name="menu_endings_format">AKHIR %1$d/3</string>
     <string name="menu_save_summary_format">Misi %1$d/12 • %2$s • %3$s</string>
-    <string name="menu_status_quarantine">KARANTINA // 02:14 WIB</string>
+    <string name="menu_status_quarantine">02:14 WIB · KARANTINA</string>
     <string name="menu_dossier_label">ARSIP SIMPANAN</string>
     <string name="menu_dossier_empty">SIAP DIMULAI</string>
     <string name="menu_dossier_hint">RSU St. Jude Memorial — Bangsal IV</string>

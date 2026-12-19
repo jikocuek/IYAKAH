@@ -104,6 +104,8 @@ class HorrorAudioEngine(context: Context? = null) {
     private var doorLockedId = 0
     private var doorUnlockId = 0
     private var flashlightId = 0
+    private var flashlightOffId = 0
+    @Volatile private var flashlightNextOff = false
     private var tapeClickId = 0
     private var paperId = 0
     private var pickupId = 0
@@ -273,10 +275,12 @@ class HorrorAudioEngine(context: Context? = null) {
                 if (playSample(doorUnlockId, 1.0f, 0.95f, 1.06f, priority = 2)) return
             }
             SoundEvent.FLASHLIGHT_CLICK -> {
-                if (playSample(flashlightId, 0.95f, 0.96f, 1.05f, priority = 2)) return
+                val clickId = if (flashlightNextOff && isSampleReady(flashlightOffId)) flashlightOffId else flashlightId
+                flashlightNextOff = !flashlightNextOff
+                if (playSample(clickId, 1.08f, 0.98f, 1.03f, priority = 2)) return
             }
             SoundEvent.TAPE_CLICK -> {
-                if (playSample(tapeClickId, 0.90f, 0.95f, 1.05f, priority = 1)) return
+                if (playSample(tapeClickId, 1.02f, 0.97f, 1.03f, priority = 1)) return
             }
             SoundEvent.PAPER -> {
                 if (playSample(paperId, 1.0f, 0.92f, 1.08f, priority = 1)) return
@@ -448,6 +452,7 @@ class HorrorAudioEngine(context: Context? = null) {
                     doorUnlockId = sp.load(ctx, R.raw.sfx_door_unlock, 1)
 
                     flashlightId = sp.load(ctx, R.raw.sfx_flashlight, 1)
+                    flashlightOffId = sp.load(ctx, R.raw.sfx_flashlight_off, 1)
                     tapeClickId = sp.load(ctx, R.raw.sfx_tape_click, 1)
                     paperId = sp.load(ctx, R.raw.sfx_paper, 1)
                     pickupId = sp.load(ctx, R.raw.sfx_pickup, 1)

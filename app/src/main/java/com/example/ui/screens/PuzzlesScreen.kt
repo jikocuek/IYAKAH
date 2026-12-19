@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.model.HospitalLore
-import com.example.ui.components.HazardStripeBar
 import com.example.ui.components.HorrorGlassPanel
 import com.example.ui.components.tacticalShape
 import com.example.ui.theme.BioGreen
@@ -69,8 +68,8 @@ fun KeypadPuzzleOverlay(
 
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = tacticalShape(16.dp),
-            bracketColor = CryoCyan.copy(alpha = 0.40f),
+            shape = tacticalShape(12.dp),
+            bracketColor = Color.Transparent,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 600.dp)
@@ -83,7 +82,7 @@ fun KeypadPuzzleOverlay(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OverlayHeader(title = stringResource(R.string.puzzle_keypad_title), onClose = onClose)
-                HazardStripeBar(color = CryoCyan.copy(alpha = 0.45f), height = 3.dp)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -256,8 +255,8 @@ fun GeneratorPuzzleOverlay(
 
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = tacticalShape(16.dp),
-            bracketColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
+            shape = tacticalShape(12.dp),
+            bracketColor = Color.Transparent,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 680.dp)
@@ -270,9 +269,8 @@ fun GeneratorPuzzleOverlay(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OverlayHeader(title = stringResource(R.string.puzzle_gen_title), onClose = onClose)
-                HazardStripeBar(
-                    color = if (total > target) MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f) else MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f),
-                    height = 3.dp,
+                HorizontalDivider(
+                    color = if (total > target) MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                 )
                 Text(
                     text = stringResource(R.string.puzzle_gen_hint),
@@ -422,9 +420,9 @@ fun LabReagentPuzzleOverlay(
 
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = tacticalShape(16.dp),
-            bracketColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.44f),
-            accentRailColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.78f),
+            shape = tacticalShape(12.dp),
+            bracketColor = Color.Transparent,
+            accentRailColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 700.dp)
@@ -437,7 +435,7 @@ fun LabReagentPuzzleOverlay(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OverlayHeader(title = stringResource(R.string.puzzle_lab_title), onClose = onClose)
-                HazardStripeBar(color = CryoCyan.copy(alpha = 0.48f), height = 3.dp)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),

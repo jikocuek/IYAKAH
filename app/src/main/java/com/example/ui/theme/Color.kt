@@ -2,41 +2,41 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Core Surgical Cryo-Tactical Carbon & Titanium Surfaces
-val VoidObsidian = Color(0xFF05080A)
-val MoldedSlate = Color(0xFF0B1216)
-val DampPlaster = Color(0xFF121C22)
-val CorrodedPanel = Color(0xFF1A2830)
-val OxidizedIron = Color(0xFF2D444E)
-val ClinicalBone = Color(0xFFE6F0F0)
-val MutedAsh = Color(0xFF8CA6AB)
-val DimSteel = Color(0xFF536B72)
+// Core Survival Horror Palette — Pitch Charcoal, Aged Bone, Dried Blood & Warm Tungsten
+val VoidObsidian = Color(0xFF050404)
+val MoldedSlate = Color(0xFF0C0A0A)
+val DampPlaster = Color(0xFF141111)
+val CorrodedPanel = Color(0xFF1D1817)
+val OxidizedIron = Color(0xFF3E3532)
+val ClinicalBone = Color(0xFFEBE4D6)
+val MutedAsh = Color(0xFFA2978C)
+val DimSteel = Color(0xFF6B6059)
 
-// Bio-Hazard Signal Red
-val EmergencyCrimson = Color(0xFFE82E2E)
-val BrightBlood = Color(0xFFFF5252)
-val DriedRust = Color(0xFF5B1216)
-val DeepCrimsonVeil = Color(0xFF280709)
+// Dried Blood & Emergency Crimson (Primary Horror Accent)
+val EmergencyCrimson = Color(0xFFB31E1E)
+val BrightBlood = Color(0xFFD93636)
+val DriedRust = Color(0xFF4B0F10)
+val DeepCrimsonVeil = Color(0xFF210708)
+val CrimsonDeep = Color(0xFF691213)
 
-// Surgical Warning Amber (secondary tactical cue)
-val TungstenAmber = Color(0xFFFFB22E)
-val WarmFilament = Color(0xFFFFD87A)
-val DarkAmber = Color(0xFF3E2D0F)
+// Dying Tungsten & Candlelight Amber (Warm Secondary Cue)
+val TungstenAmber = Color(0xFFD0A35A)
+val WarmFilament = Color(0xFFF0D49A)
+val DarkAmber = Color(0xFF3A2913)
 
-// Cryo-Phosphor Ice Cyan (signature NEW primary accent!)
-val CryoCyan = Color(0xFF5CE1D8)
-val CryoBright = Color(0xFF9DF7F0)
-val CryoDeep = Color(0xFF0E3438)
-val MorgueTeal = Color(0xFF4ECBC2)
-val FluorescentMint = Color(0xFFB5F4EE)
-val DeepTealContainer = Color(0xFF102A2E)
+// Legacy symbol names mapped to muted bone/brass/rust so zero sci-fi neon cyan remains anywhere
+val CryoCyan = Color(0xFFCBBBA0)        // Aged bone-ivory accent (replaces neon cyan)
+val CryoBright = Color(0xFFF2EBDC)
+val CryoDeep = Color(0xFF2A1414)        // Deep smoked blood-charcoal container
+val MorgueTeal = Color(0xFF5A4E48)      // Cold ash fringe
+val FluorescentMint = Color(0xFFD6CEC2)
+val DeepTealContainer = Color(0xFF1A1413)
 
-val BioGreen = Color(0xFF45E08F)
-val SalinePale = Color(0xFFDCEEEF)
-val EtherViolet = Color(0xFFA87CE8)
+val BioGreen = Color(0xFF7FA37A)        // Desaturated clinical sage
+val SalinePale = Color(0xFFE0D9CC)
+val EtherViolet = Color(0xFF8C7280)
 
-val GlassSlate = Color(0xFF0D171C)
-val GlassHighlight = Color(0x385CE1D8)
-val CrimsonDeep = Color(0xFF911818)
-val FpsAmber = Color(0xFFFFB22E)
-val TacticalLine = Color(0xFF1F343D)
+val GlassSlate = Color(0xFF100D0D)
+val GlassHighlight = Color(0x28EBE4D6)
+val FpsAmber = Color(0xFFD0A35A)
+val TacticalLine = Color(0xFF2E2624)

@@ -1,6 +1,9 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -10,8 +13,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +28,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.AirlineSeatReclineNormal
@@ -51,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -101,7 +109,9 @@ fun FirstPersonTouchControls(
     onQuickRecharge: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val compactControls = maxWidth < 740.dp
+
         // Full-screen touch-look drag surface
         Box(
             modifier = Modifier
@@ -124,29 +134,30 @@ fun FirstPersonTouchControls(
                 },
         )
 
-        // Bottom-left Cryo-Radar Virtual Joystick
+        // Bottom-left Minimal Survival Horror Virtual Joystick
         if (!isHiding) {
             VirtualJoystick(
                 sprinting = sprinting,
+                joystickSize = if (compactControls) 112.dp else 124.dp,
                 onMove = onMove,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .displayCutoutPadding()
                     .navigationBarsPadding()
-                    .padding(start = 22.dp, bottom = 18.dp),
+                    .padding(start = if (compactControls) 16.dp else 22.dp, bottom = if (compactControls) 14.dp else 18.dp),
             )
         }
 
-        // Bottom-right Chamfered Tactical Action Pads (all >= 48.dp touch targets)
+        // Bottom-right Aligned Circular & Pill Action Pads (all >= 48.dp touch targets)
         if (!isHiding) {
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .displayCutoutPadding()
                     .navigationBarsPadding()
-                    .padding(end = 20.dp, bottom = 18.dp),
+                    .padding(end = if (compactControls) 16.dp else 20.dp, bottom = if (compactControls) 14.dp else 18.dp),
             ) {
                 val showMed = medkitCount > 0 && health < 80f
                 val showBat = hasFlashlight && batteryCount > 0 && battery < 45f
@@ -187,17 +198,26 @@ fun FirstPersonTouchControls(
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        val beamInteraction = remember { MutableInteractionSource() }
+                        val beamPressed by beamInteraction.collectIsPressedAsState()
+                        val beamScale by animateFloatAsState(
+                            targetValue = if (beamPressed) 0.92f else 1f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "beam_scale",
+                        )
                         Surface(
                             onClick = onToggleBeam,
-                            shape = tacticalShape(8.dp),
-                            color = if (flashlightFocused) CryoDeep.copy(alpha = 0.90f)
-                            else VoidObsidian.copy(alpha = 0.80f),
+                            interactionSource = beamInteraction,
+                            shape = RoundedCornerShape(24.dp),
+                            color = if (flashlightFocused) CryoDeep.copy(alpha = 0.86f)
+                            else VoidObsidian.copy(alpha = 0.72f),
                             border = BorderStroke(
-                                1.2.dp,
-                                if (flashlightFocused) CryoCyan else OxidizedIron.copy(alpha = 0.85f),
+                                1.dp,
+                                if (flashlightFocused) CryoCyan.copy(alpha = 0.90f) else ClinicalBone.copy(alpha = 0.28f),
                             ),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
+                                .graphicsLayer { scaleX = beamScale; scaleY = beamScale }
                                 .testTag("beam_mode_button"),
                         ) {
                             Row(
@@ -238,14 +258,23 @@ fun FirstPersonTouchControls(
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
-                    val qtShape = CutCornerShape(10.dp)
+                    val qtShape = CircleShape
+                    val qtInteraction = remember { MutableInteractionSource() }
+                    val qtPressed by qtInteraction.collectIsPressedAsState()
+                    val qtScale by animateFloatAsState(
+                        targetValue = if (qtPressed) 0.90f else 1f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "qt_scale",
+                    )
                     Surface(
                         onClick = onQuickTurn,
+                        interactionSource = qtInteraction,
                         shape = qtShape,
-                        color = Color.Transparent,
-                        border = BorderStroke(1.2.dp, OxidizedIron.copy(alpha = 0.88f)),
+                        color = VoidObsidian.copy(alpha = 0.56f),
+                        border = BorderStroke(1.dp, ClinicalBone.copy(alpha = 0.28f)),
                         modifier = Modifier
                             .size(48.dp)
+                            .graphicsLayer { scaleX = qtScale; scaleY = qtScale }
                             .testTag("quick_turn_button"),
                     ) {
                         Column(
@@ -314,13 +343,22 @@ private fun QuickConsumableChip(
     onClick: () -> Unit,
     testTag: String,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "quick_chip_scale",
+    )
     Surface(
         onClick = onClick,
-        shape = tacticalShape(8.dp),
-        color = VoidObsidian.copy(alpha = 0.88f),
-        border = BorderStroke(1.3.dp, accent),
+        interactionSource = interaction,
+        shape = RoundedCornerShape(24.dp),
+        color = VoidObsidian.copy(alpha = 0.84f),
+        border = BorderStroke(1.1.dp, accent.copy(alpha = 0.88f)),
         modifier = Modifier
             .heightIn(min = 48.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .testTag(testTag),
     ) {
         Row(
@@ -348,9 +386,10 @@ private fun VirtualJoystick(
     sprinting: Boolean,
     onMove: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
+    joystickSize: Dp = 124.dp,
 ) {
-    val sizeDp = 124.dp
-    val maxRadiusPx = with(LocalDensity.current) { 42.dp.toPx() }
+    val maxRadiusPx = with(LocalDensity.current) { (joystickSize * 0.34f).toPx() }
+    val sizeDp = joystickSize
     var knob by remember { mutableStateOf(Offset.Zero) }
     var active by remember { mutableStateOf(false) }
 
@@ -395,49 +434,46 @@ private fun VirtualJoystick(
             val r = size.minDimension * 0.44f
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(GlassSlate.copy(alpha = if (active) 0.70f else 0.46f), VoidObsidian.copy(alpha = 0.80f)),
+                    listOf(VoidObsidian.copy(alpha = if (active) 0.52f else 0.34f), VoidObsidian.copy(alpha = 0.68f)),
                     center = c,
                     radius = r,
                 ),
                 radius = r,
                 center = c,
             )
-            // Outer radar ring + 12 crisp degree ticks
-            drawCircle(color = ringColor, radius = r, center = c, style = Stroke(width = 1.6.dp.toPx()))
-            for (i in 0 until 12) {
-                val ang = Math.toRadians(i * 30.0)
-                val inner = r - (if (i % 3 == 0) 9.dp.toPx() else 4.dp.toPx())
+            // Soft outer smoked glass ring
+            drawCircle(color = ringColor, radius = r, center = c, style = Stroke(width = 1.2.dp.toPx()))
+            // Minimal directional cardinal ticks
+            for (i in 0 until 4) {
+                val ang = Math.toRadians(i * 90.0)
+                val inner = r - 6.dp.toPx()
                 drawLine(
-                    color = ringColor.copy(alpha = if (i % 3 == 0) 0.85f else 0.35f),
+                    color = ringColor.copy(alpha = 0.65f),
                     start = Offset(c.x + (cos(ang) * inner).toFloat(), c.y + (sin(ang) * inner).toFloat()),
                     end = Offset(c.x + (cos(ang) * r).toFloat(), c.y + (sin(ang) * r).toFloat()),
-                    strokeWidth = if (i % 3 == 0) 1.8.dp.toPx() else 1.dp.toPx(),
+                    strokeWidth = 1.4.dp.toPx(),
                 )
             }
-            // Inner targeting ring
-            drawCircle(
-                color = ringColor.copy(alpha = 0.25f),
-                radius = r * 0.52f,
-                center = c,
-                style = Stroke(width = 1.dp.toPx()),
-            )
-            // Auto-sprint top arc
-            val arcR = r + 5.dp.toPx()
+            // Subtle auto-sprint forward arc
+            val arcR = r + 4.dp.toPx()
             drawArc(
-                color = if (sprinting) EmergencyCrimson else CryoCyan.copy(alpha = 0.40f),
-                startAngle = -126f,
-                sweepAngle = 72f,
+                color = if (sprinting) EmergencyCrimson else ClinicalBone.copy(alpha = 0.28f),
+                startAngle = -124f,
+                sweepAngle = 68f,
                 useCenter = false,
                 topLeft = Offset(c.x - arcR, c.y - arcR),
                 size = Size(arcR * 2f, arcR * 2f),
-                style = Stroke(width = if (sprinting) 3.5.dp.toPx() else 2.dp.toPx(), cap = StrokeCap.Butt),
+                style = Stroke(width = if (sprinting) 2.8.dp.toPx() else 1.5.dp.toPx(), cap = StrokeCap.Round),
             )
-            // Tactical thumb puck
+            // Minimal bone/crimson thumb knob
             val kc = c + knob
-            val kr = 19.dp.toPx()
+            val kr = 18.dp.toPx()
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(primary.copy(alpha = if (active) 0.92f else 0.58f), VoidObsidian.copy(alpha = 0.92f)),
+                    listOf(
+                        (if (sprinting) EmergencyCrimson else ClinicalBone).copy(alpha = if (active) 0.58f else 0.36f),
+                        VoidObsidian.copy(alpha = 0.80f),
+                    ),
                     center = kc,
                     radius = kr,
                 ),
@@ -445,14 +481,14 @@ private fun VirtualJoystick(
                 center = kc,
             )
             drawCircle(
-                color = primary.copy(alpha = if (active) 0.95f else 0.65f),
+                color = primary.copy(alpha = if (active) 0.85f else 0.45f),
                 radius = kr,
                 center = kc,
-                style = Stroke(width = 1.6.dp.toPx()),
+                style = Stroke(width = 1.2.dp.toPx()),
             )
             drawCircle(
-                color = ClinicalBone,
-                radius = 3.dp.toPx(),
+                color = ClinicalBone.copy(alpha = 0.9f),
+                radius = 2.8.dp.toPx(),
                 center = kc,
             )
         }
@@ -474,17 +510,26 @@ private fun TactilePadButton(
     testTag: String,
     buttonSize: Dp = 54.dp,
 ) {
-    val shape = CutCornerShape(11.dp)
+    val shape = CircleShape
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.90f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "pad_btn_scale",
+    )
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = shape,
         color = Color.Transparent,
         border = BorderStroke(
-            if (active) 1.8.dp else 1.25.dp,
-            if (active) activeColor else OxidizedIron.copy(alpha = 0.88f),
+            if (active) 1.4.dp else 0.9.dp,
+            if (active) activeColor else ClinicalBone.copy(alpha = 0.28f),
         ),
         modifier = Modifier
             .size(buttonSize)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .testTag(testTag),
     ) {
         Box(
@@ -522,16 +567,22 @@ private fun TactileHoldPadButton(
     testTag: String,
     buttonSize: Dp = 58.dp,
 ) {
-    val shape = CutCornerShape(12.dp)
+    val shape = CircleShape
+    val scale by animateFloatAsState(
+        targetValue = if (active) 0.92f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "hold_pad_scale",
+    )
     Surface(
         shape = shape,
         color = Color.Transparent,
         border = BorderStroke(
-            if (active) 2.dp else 1.35.dp,
-            if (active) activeColor else OxidizedIron.copy(alpha = 0.88f),
+            if (active) 1.6.dp else 1.0.dp,
+            if (active) activeColor else ClinicalBone.copy(alpha = 0.32f),
         ),
         modifier = Modifier
             .size(buttonSize)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .testTag(testTag)
             .semantics { this.contentDescription = contentDescription }
             .pointerInput(Unit) {

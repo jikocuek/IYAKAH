@@ -44,12 +44,26 @@ enum class TexId {
     WHITE,
 }
 
+data class PreparedTexture(
+    val id: TexId,
+    val bitmap: Bitmap,
+    val repeat: Boolean,
+)
+
 class ProceduralTextures {
 
     private val handles = HashMap<TexId, Int>()
 
     fun generateAll(resources: Resources, assets: AssetManager? = null) {
         release()
+        val prepared = prepareAllBitmaps(resources, assets)
+        for (item in prepared) {
+            uploadSingle(item)
+        }
+    }
+
+    /** Pure CPU bitmap decode, grading, BFS alpha keying, and procedural drawing (safe off GLThread). */
+    fun prepareAllBitmaps(resources: Resources, assets: AssetManager? = null): List<PreparedTexture> {
         val wallBmp = loadScaledDrawable(resources, R.drawable.img_tex_wall_1797608438751, 512, 512) ?: makeWallTile()
         val floorBmp = loadScaledDrawable(resources, R.drawable.img_tex_floor_1797608438709, 512, 512) ?: makeFloorTile()
         val ghostIdleBmp = loadScaledDrawable(resources, R.drawable.img_ghost_apparition_1797608436216, 512, 512)
@@ -60,27 +74,34 @@ class ProceduralTextures {
         val kayFurnBmp = loadGradedAssetTexture(assets, "models/furniturebits_texture.png", seed = 515, coolShift = 0.06f) ?: makeWood()
         val kayDungBmp = loadGradedAssetTexture(assets, "models/dungeon_texture.png", seed = 616, coolShift = 0.10f) ?: makeConcrete(base = 0x52, crack = false)
 
-        upload(TexId.WALL_TILE, wallBmp, repeat = true)
-        upload(TexId.WALL_CONCRETE, makeConcrete(base = 0x4E, crack = true), repeat = true)
-        upload(TexId.WALL_LAB, makeWallLab(), repeat = true)
-        upload(TexId.FLOOR_TILE, floorBmp, repeat = true)
-        upload(TexId.FLOOR_CONCRETE, makeConcrete(base = 0x38, crack = true), repeat = true)
-        upload(TexId.CEILING, makeCeiling(), repeat = true)
-        upload(TexId.DOOR, makeDoor(locked = false), repeat = false)
-        upload(TexId.DOOR_LOCKED, makeDoor(locked = true), repeat = false)
-        upload(TexId.DOOR_EXIT, makeExitDoor(), repeat = false)
-        upload(TexId.METAL_RUST, makeRustMetal(), repeat = true)
-        upload(TexId.FABRIC, makeFabric(), repeat = true)
-        upload(TexId.WOOD, makeWood(), repeat = true)
-        upload(TexId.KAYKIT_FURNITURE, kayFurnBmp, repeat = false)
-        upload(TexId.KAYKIT_DUNGEON, kayDungBmp, repeat = false)
-        upload(TexId.GHOST_IDLE, ghostIdleBmp, repeat = false)
-        upload(TexId.GHOST_LUNGE, ghostLungeBmp, repeat = false)
-        upload(TexId.SHADOW_DISC, makeShadowDisc(), repeat = false)
-        upload(TexId.BLOOD, makeBloodDecal(), repeat = false)
-        upload(TexId.SYMBOL, makeSymbolDecal(), repeat = false)
-        upload(TexId.GLASS, makeDirtyGlass(), repeat = false)
-        upload(TexId.WHITE, makeSolidWhite(), repeat = false)
+        return listOf(
+            PreparedTexture(TexId.WALL_TILE, wallBmp, repeat = true),
+            PreparedTexture(TexId.WALL_CONCRETE, makeConcrete(base = 0x4E, crack = true), repeat = true),
+            PreparedTexture(TexId.WALL_LAB, makeWallLab(), repeat = true),
+            PreparedTexture(TexId.FLOOR_TILE, floorBmp, repeat = true),
+            PreparedTexture(TexId.FLOOR_CONCRETE, makeConcrete(base = 0x38, crack = true), repeat = true),
+            PreparedTexture(TexId.CEILING, makeCeiling(), repeat = true),
+            PreparedTexture(TexId.DOOR, makeDoor(locked = false), repeat = false),
+            PreparedTexture(TexId.DOOR_LOCKED, makeDoor(locked = true), repeat = false),
+            PreparedTexture(TexId.DOOR_EXIT, makeExitDoor(), repeat = false),
+            PreparedTexture(TexId.METAL_RUST, makeRustMetal(), repeat = true),
+            PreparedTexture(TexId.FABRIC, makeFabric(), repeat = true),
+            PreparedTexture(TexId.WOOD, makeWood(), repeat = true),
+            PreparedTexture(TexId.KAYKIT_FURNITURE, kayFurnBmp, repeat = false),
+            PreparedTexture(TexId.KAYKIT_DUNGEON, kayDungBmp, repeat = false),
+            PreparedTexture(TexId.GHOST_IDLE, ghostIdleBmp, repeat = false),
+            PreparedTexture(TexId.GHOST_LUNGE, ghostLungeBmp, repeat = false),
+            PreparedTexture(TexId.SHADOW_DISC, makeShadowDisc(), repeat = false),
+            PreparedTexture(TexId.BLOOD, makeBloodDecal(), repeat = false),
+            PreparedTexture(TexId.SYMBOL, makeSymbolDecal(), repeat = false),
+            PreparedTexture(TexId.GLASS, makeDirtyGlass(), repeat = false),
+            PreparedTexture(TexId.WHITE, makeSolidWhite(), repeat = false),
+        )
+    }
+
+    /** Uploads one prepared bitmap to OpenGL ES on the GLThread and recycles the bitmap. */
+    fun uploadSingle(item: PreparedTexture) {
+        upload(item.id, item.bitmap, item.repeat)
     }
 
     /** Loads a CC0 asset atlas PNG and applies moody desaturated horror grading + subtle grime noise. */

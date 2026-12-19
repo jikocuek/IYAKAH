@@ -313,7 +313,7 @@ private fun HorrorEscapeApp(
                     Modifier
                         .align(Alignment.TopEnd)
                         .displayCutoutPadding()
-                        .padding(top = 56.dp, end = 26.dp)
+                        .padding(top = 42.dp, end = 36.dp)
                 },
             )
         }

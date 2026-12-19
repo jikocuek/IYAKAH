@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -93,7 +95,6 @@ import com.example.game.model.StealthLevel
 import com.example.ui.components.FirstPersonTouchControls
 import com.example.ui.components.FpsOverlayBadge
 import com.example.ui.components.SegmentedTelemetryBar
-import com.example.ui.components.horrorCornerBrackets
 import com.example.ui.components.tacticalShape
 import com.example.ui.theme.BioGreen
 import com.example.ui.theme.ChakraPetchFontFamily
@@ -139,7 +140,7 @@ fun GameHudScreen(
     var objectiveExpanded by remember { mutableStateOf(true) }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val wideLandscape = maxWidth >= 760.dp
+        val wideLandscape = maxWidth >= 740.dp
 
         FirstPersonTouchControls(
             hasFlashlight = hud.hasFlashlight,
@@ -163,12 +164,12 @@ fun GameHudScreen(
             onQuickRecharge = onQuickRecharge,
         )
 
-        // Surgical tactical center reticle (crosshair micro-ticks + lock-on diamond over interactables)
+        // Subtle horror center reticle (tiny bone dot; delicate diamond ring on interactable)
         val targeted = hud.interactPrompt != null
         val retColor = when {
             hud.interactPrompt?.accentWarning == true -> EmergencyCrimson
-            targeted -> CryoCyan
-            else -> ClinicalBone.copy(alpha = 0.55f)
+            targeted -> TungstenAmber
+            else -> ClinicalBone.copy(alpha = 0.45f)
         }
         Box(
             contentAlignment = Alignment.Center,
@@ -177,72 +178,66 @@ fun GameHudScreen(
             if (targeted) {
                 Box(
                     modifier = Modifier
-                        .size(16.dp)
+                        .size(14.dp)
                         .rotate(45f)
-                        .border(1.6.dp, retColor),
+                        .border(1.2.dp, retColor.copy(alpha = 0.85f)),
                 )
                 Box(
                     modifier = Modifier
-                        .size(3.5.dp)
-                        .background(retColor),
+                        .size(3.dp)
+                        .background(retColor, CircleShape),
                 )
             } else {
-                Canvas(modifier = Modifier.size(14.dp)) {
-                    val cx = size.width * 0.5f; val cy = size.height * 0.5f
-                    drawCircle(retColor, radius = 1.6.dp.toPx(), center = Offset(cx, cy))
-                    drawLine(retColor.copy(alpha = 0.45f), Offset(0f, cy), Offset(3.dp.toPx(), cy), 1.dp.toPx())
-                    drawLine(retColor.copy(alpha = 0.45f), Offset(size.width - 3.dp.toPx(), cy), Offset(size.width, cy), 1.dp.toPx())
-                }
+                Box(
+                    modifier = Modifier
+                        .size(4.dp)
+                        .background(retColor, CircleShape),
+                )
             }
         }
 
-        // Top-left: Chamfered Mission Plate + Segmented Vitals/Stamina/Stealth bars
+        // Top-left: Minimal frameless Objective strip + quiet Diegetic Vitals
         Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .displayCutoutPadding()
-                .padding(start = 14.dp, top = 8.dp)
-                .widthIn(max = if (wideLandscape) 264.dp else 224.dp),
+                .padding(start = if (wideLandscape) 18.dp else 12.dp, top = 10.dp)
+                .widthIn(max = if (wideLandscape) 262.dp else 188.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            val objShape = tacticalShape(10.dp)
             Surface(
                 onClick = { objectiveExpanded = !objectiveExpanded },
-                shape = objShape,
+                shape = RoundedCornerShape(3.dp),
                 color = Color.Transparent,
-                border = BorderStroke(1.dp, OxidizedIron.copy(alpha = 0.85f)),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("objective_tracker"),
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(objShape)
                         .background(
-                            Brush.verticalGradient(
-                                listOf(GlassSlate.copy(alpha = 0.86f), VoidObsidian.copy(alpha = 0.90f)),
+                            Brush.horizontalGradient(
+                                0.0f to VoidObsidian.copy(alpha = 0.62f),
+                                0.72f to VoidObsidian.copy(alpha = 0.30f),
+                                1.0f to Color.Transparent,
                             ),
-                        )
-                        .horrorCornerBrackets(
-                            color = CryoCyan.copy(alpha = 0.42f),
-                            length = 7.dp,
-                            strokeWidth = 1.2.dp,
-                            inset = 3.dp,
                         )
                         .height(IntrinsicSize.Min),
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(3.5.dp)
+                            .width(2.5.dp)
                             .fillMaxHeight()
                             .background(
-                                Brush.verticalGradient(listOf(CryoCyan, EmergencyCrimson.copy(alpha = 0.72f))),
+                                Brush.verticalGradient(
+                                    listOf(EmergencyCrimson.copy(alpha = 0.92f), EmergencyCrimson.copy(alpha = 0.25f)),
+                                ),
                             ),
                     )
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .padding(start = 10.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -250,14 +245,17 @@ fun GameHudScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.hud_mission_format, hud.missionIndex),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = CryoCyan,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.sp,
+                                    letterSpacing = 1.4.sp,
+                                ),
+                                color = EmergencyCrimson.copy(alpha = 0.92f),
                                 maxLines = 1,
                             )
                             Text(
-                                text = "// ${hud.areaName.uppercase()}",
+                                text = "· ${hud.areaName.uppercase()}",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
-                                color = MutedAsh,
+                                color = MutedAsh.copy(alpha = 0.85f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
@@ -265,7 +263,7 @@ fun GameHudScreen(
                             Icon(
                                 imageVector = if (objectiveExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                                 contentDescription = stringResource(R.string.cd_toggle_objective),
-                                tint = CryoCyan,
+                                tint = MutedAsh.copy(alpha = 0.75f),
                                 modifier = Modifier.size(14.dp),
                             )
                         }
@@ -273,9 +271,10 @@ fun GameHudScreen(
                             text = hud.missionTitle,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = ChakraPetchFontFamily,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.5.sp,
                                 lineHeight = 17.sp,
+                                letterSpacing = 1.sp,
                             ),
                             color = ClinicalBone,
                             maxLines = 1,
@@ -285,8 +284,8 @@ fun GameHudScreen(
                             Spacer(Modifier.height(1.dp))
                             Text(
                                 text = hud.missionDirective,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp, lineHeight = 13.sp),
-                                color = MutedAsh,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 13.5.sp),
+                                color = ClinicalBone.copy(alpha = 0.70f),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -324,7 +323,7 @@ fun GameHudScreen(
                 .align(Alignment.TopCenter)
                 .displayCutoutPadding()
                 .padding(top = 8.dp)
-                .widthIn(max = if (wideLandscape) 276.dp else 214.dp),
+                .widthIn(max = if (wideLandscape) 272.dp else 186.dp),
         ) {
             if (showCompass && !hud.isHiding) {
                 MiniCompassBar(
@@ -441,7 +440,7 @@ fun GameHudScreen(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .displayCutoutPadding()
-                .padding(end = 14.dp, top = 8.dp),
+                .padding(end = if (wideLandscape) 16.dp else 12.dp, top = 8.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -483,8 +482,8 @@ fun GameHudScreen(
         // Bottom-center: Chamfered Interact Prompt + Subtitles + tiny sector/time watermark
         val sideClearance = when {
             hud.isHiding -> 24.dp
-            wideLandscape -> 200.dp
-            else -> 162.dp
+            wideLandscape -> 196.dp
+            else -> 150.dp
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -507,18 +506,17 @@ fun GameHudScreen(
                     }
                     val interactPulse = rememberInfiniteTransition(label = "interact_pulse")
                     val borderAlpha by interactPulse.animateFloat(
-                        initialValue = 0.56f,
-                        targetValue = 1.0f,
-                        animationSpec = infiniteRepeatable(tween(820, easing = LinearEasing), RepeatMode.Reverse),
+                        initialValue = 0.45f,
+                        targetValue = 0.92f,
+                        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
                         label = "interact_border_alpha",
                     )
-                    val promptShape = tacticalShape(10.dp)
                     Surface(
                         onClick = onInteract,
-                        shape = promptShape,
-                        color = Color.Transparent,
-                        border = BorderStroke(1.5.dp, accent.copy(alpha = borderAlpha)),
-                        shadowElevation = 8.dp,
+                        shape = RoundedCornerShape(3.dp),
+                        color = VoidObsidian.copy(alpha = 0.78f),
+                        border = BorderStroke(1.dp, accent.copy(alpha = borderAlpha)),
+                        shadowElevation = 10.dp,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .widthIn(max = 360.dp)
@@ -526,21 +524,8 @@ fun GameHudScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
-                            modifier = Modifier
-                                .clip(promptShape)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(VoidObsidian.copy(alpha = 0.94f), GlassSlate.copy(alpha = 0.92f)),
-                                    ),
-                                )
-                                .horrorCornerBrackets(
-                                    color = accent.copy(alpha = 0.72f),
-                                    length = 8.dp,
-                                    strokeWidth = 1.4.dp,
-                                    inset = 4.dp,
-                                )
-                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                         ) {
                             Icon(
                                 imageVector = icon,
@@ -553,7 +538,7 @@ fun GameHudScreen(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = ChakraPetchFontFamily,
                                     fontSize = 13.sp,
-                                    letterSpacing = 1.2.sp,
+                                    letterSpacing = 1.8.sp,
                                 ),
                                 color = ClinicalBone,
                                 maxLines = 1,
@@ -570,35 +555,32 @@ fun GameHudScreen(
                 exit = fadeOut(),
             ) {
                 hud.subtitle?.let { line ->
-                    Surface(
-                        color = VoidObsidian.copy(alpha = 0.88f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (hud.subtitleWarning) EmergencyCrimson else OxidizedIron.copy(alpha = 0.72f),
-                        ),
-                        shape = tacticalShape(8.dp),
-                        modifier = Modifier.widthIn(max = 460.dp),
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 480.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    0.0f to Color.Transparent,
+                                    0.12f to VoidObsidian.copy(alpha = 0.74f),
+                                    0.88f to VoidObsidian.copy(alpha = 0.74f),
+                                    1.0f to Color.Transparent,
+                                ),
+                            )
+                            .padding(horizontal = 24.dp, vertical = 7.dp),
                     ) {
                         Text(
                             text = line,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                letterSpacing = 0.3.sp,
+                            ),
                             color = if (hud.subtitleWarning) EmergencyCrimson else ClinicalBone,
                             textAlign = TextAlign.Center,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                         )
                     }
                 }
             }
-
-            // Ultra-subtle bodycam footer telemetry micro-tag
-            Text(
-                text = "REC // ${formatRunTime(hud.elapsedSeconds)} // ${hud.areaId.shortLabel}",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.6.sp),
-                color = CryoCyan.copy(alpha = 0.42f),
-                maxLines = 1,
-            )
         }
     }
 }
@@ -774,7 +756,7 @@ private fun MiniCompassBar(
             color = VoidObsidian.copy(alpha = 0.84f),
             border = BorderStroke(1.dp, CryoCyan.copy(alpha = 0.36f)),
             modifier = Modifier
-                .width(if (compact) 160.dp else 212.dp)
+                .width(if (compact) 128.dp else 208.dp)
                 .height(26.dp),
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -970,42 +952,26 @@ private fun HudUtilityButton(
     testTag: String,
     badgeCount: Int = 0,
 ) {
-    val btnShape = tacticalShape(8.dp)
     Surface(
         onClick = onClick,
-        shape = btnShape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, OxidizedIron.copy(alpha = 0.85f)),
+        shape = CircleShape,
+        color = VoidObsidian.copy(alpha = 0.56f),
+        border = BorderStroke(0.9.dp, ClinicalBone.copy(alpha = 0.24f)),
         modifier = Modifier
-            .size(width = 50.dp, height = 48.dp)
+            .size(48.dp)
             .testTag(testTag),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(btnShape)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(GlassSlate.copy(alpha = 0.88f), VoidObsidian.copy(alpha = 0.92f)),
-                    ),
-                )
-                .drawBehind {
-                    drawLine(
-                        color = CryoCyan.copy(alpha = 0.55f),
-                        start = Offset(6.dp.toPx(), 1.dp.toPx()),
-                        end = Offset(size.width * 0.58f, 1.dp.toPx()),
-                        strokeWidth = 1.5.dp.toPx(),
-                    )
-                },
+            modifier = Modifier.fillMaxSize(),
         ) {
             if (badgeCount > 0) {
                 BadgedBox(
                     badge = {
                         Badge(
-                            containerColor = CryoCyan,
-                            contentColor = VoidObsidian,
+                            containerColor = EmergencyCrimson,
+                            contentColor = ClinicalBone,
                         ) {
                             Text("$badgeCount", fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         }
@@ -1014,7 +980,7 @@ private fun HudUtilityButton(
                     Icon(
                         imageVector = icon,
                         contentDescription = contentDescription,
-                        tint = ClinicalBone,
+                        tint = ClinicalBone.copy(alpha = 0.90f),
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -1022,21 +988,19 @@ private fun HudUtilityButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = contentDescription,
-                    tint = ClinicalBone,
+                    tint = ClinicalBone.copy(alpha = 0.90f),
                     modifier = Modifier.size(18.dp),
                 )
             }
-            Spacer(Modifier.height(1.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = ChakraPetchFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 8.sp,
-                    lineHeight = 9.sp,
-                    letterSpacing = 0.6.sp,
+                    fontSize = 7.sp,
+                    lineHeight = 8.sp,
+                    letterSpacing = 0.5.sp,
                 ),
-                color = CryoCyan.copy(alpha = 0.90f),
+                color = MutedAsh.copy(alpha = 0.90f),
                 maxLines = 1,
             )
         }

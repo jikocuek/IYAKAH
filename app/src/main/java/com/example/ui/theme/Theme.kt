@@ -1,6 +1,6 @@
 package com.example.ui.theme
 
-import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -8,13 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
 private val HorrorDarkColorScheme = darkColorScheme(
-    primary = CryoCyan,
+    primary = ClinicalBone,
     onPrimary = VoidObsidian,
-    primaryContainer = CryoDeep,
-    onPrimaryContainer = CryoBright,
+    primaryContainer = DriedRust,
+    onPrimaryContainer = ClinicalBone,
     secondary = EmergencyCrimson,
     onSecondary = ClinicalBone,
-    secondaryContainer = DriedRust,
+    secondaryContainer = DeepCrimsonVeil,
     onSecondaryContainer = ClinicalBone,
     tertiary = TungstenAmber,
     onTertiary = VoidObsidian,
@@ -40,11 +40,11 @@ private val HorrorDarkColorScheme = darkColorScheme(
 )
 
 private val HorrorShapes = Shapes(
-    extraSmall = CutCornerShape(topStart = 4.dp, bottomEnd = 4.dp),
-    small = CutCornerShape(topStart = 6.dp, bottomEnd = 6.dp),
-    medium = CutCornerShape(topStart = 9.dp, bottomEnd = 9.dp),
-    large = CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp),
-    extraLarge = CutCornerShape(topStart = 16.dp, bottomEnd = 16.dp),
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(3.dp),
+    medium = RoundedCornerShape(4.dp),
+    large = RoundedCornerShape(6.dp),
+    extraLarge = RoundedCornerShape(8.dp),
 )
 
 @Composable

@@ -53,9 +53,8 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.model.DocumentDef
 import com.example.game.model.HospitalLore
-import com.example.ui.components.HazardStripeBar
+import androidx.compose.ui.graphics.Color
 import com.example.ui.components.HorrorGlassPanel
-import com.example.ui.components.horrorCornerBrackets
 import com.example.ui.components.tacticalShape
 import com.example.ui.theme.ChakraPetchFontFamily
 import com.example.ui.theme.CryoCyan
@@ -84,8 +83,8 @@ fun ControlsOverlay(onClose: () -> Unit) {
 
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = tacticalShape(16.dp),
-            bracketColor = CryoCyan.copy(alpha = 0.40f),
+            shape = tacticalShape(12.dp),
+            bracketColor = Color.Transparent,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 740.dp)
@@ -162,9 +161,9 @@ private fun ControlGuideCard(item: ControlGuideItem, modifier: Modifier = Modifi
 fun CreditsOverlay(onClose: () -> Unit) {
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = tacticalShape(16.dp),
-            bracketColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.42f),
-            accentRailColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.75f),
+            shape = tacticalShape(12.dp),
+            bracketColor = Color.Transparent,
+            accentRailColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 720.dp)
@@ -182,16 +181,11 @@ fun CreditsOverlay(onClose: () -> Unit) {
                 ) {
                     // Left spotlight card for jiko
                     Surface(
-                        shape = tacticalShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)),
+                        shape = tacticalShape(10.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .weight(0.82f)
-                            .fillMaxHeight()
-                            .horrorCornerBrackets(
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f),
-                                length = 10.dp,
-                                inset = 5.dp,
-                            ),
+                            .fillMaxHeight(),
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -225,10 +219,9 @@ fun CreditsOverlay(onClose: () -> Unit) {
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(10.dp))
-                            HazardStripeBar(
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.75f),
-                                height = 4.dp,
-                                modifier = Modifier.width(96.dp),
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f),
+                                modifier = Modifier.width(64.dp),
                             )
                             Spacer(Modifier.height(10.dp))
                             Text(
@@ -289,10 +282,10 @@ fun DocumentOverlay(
 ) {
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = tacticalShape(16.dp),
-            borderColor = CryoCyan.copy(alpha = 0.65f),
-            bracketColor = CryoCyan.copy(alpha = 0.42f),
-            accentRailColor = CryoCyan.copy(alpha = 0.85f),
+            shape = tacticalShape(12.dp),
+            borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.75f),
+            bracketColor = Color.Transparent,
+            accentRailColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.70f),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 760.dp)
@@ -303,7 +296,7 @@ fun DocumentOverlay(
                 OverlayHeader(title = document.title, onClose = onClose)
                 Text(document.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.height(6.dp))
-                HazardStripeBar(color = CryoCyan.copy(alpha = 0.45f), height = 3.dp)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                 Spacer(Modifier.height(10.dp))
 
                 BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {

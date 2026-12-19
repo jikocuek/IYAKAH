@@ -89,10 +89,8 @@ import com.example.game.model.ItemIds
 import com.example.game.model.MissionDef
 import com.example.game.model.TileType
 import com.example.game.world.HospitalMap
-import com.example.ui.components.HazardStripeBar
 import com.example.ui.components.HorrorGlassPanel
 import com.example.ui.components.RealisticItemArt
-import com.example.ui.components.horrorCornerBrackets
 import com.example.ui.components.tacticalShape
 import com.example.ui.theme.BioGreen
 import com.example.ui.theme.CryoCyan
@@ -145,8 +143,8 @@ fun InventoryOverlay(
 
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = tacticalShape(16.dp),
-            bracketColor = CryoCyan.copy(alpha = 0.40f),
+            shape = tacticalShape(12.dp),
+            bracketColor = Color.Transparent,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 780.dp)
@@ -350,14 +348,8 @@ private fun InspectPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(104.dp)
-                            .clip(tacticalShape(10.dp))
-                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), tacticalShape(10.dp))
-                            .horrorCornerBrackets(
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
-                                length = 10.dp,
-                                strokeWidth = 1.2.dp,
-                                inset = 5.dp,
-                            ),
+                            .clip(tacticalShape(8.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), tacticalShape(8.dp)),
                     )
                     Text(def.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if ((def.id == ItemIds.FLASHLIGHT || def.id == ItemIds.BATTERY) && hud.hasFlashlight) {
@@ -440,14 +432,16 @@ fun HospitalMapOverlay(
     mission: MissionDef,
     onClose: () -> Unit,
 ) {
-    val visitedColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.36f)
-    val unvisitedColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.42f)
-    val wallColor = MaterialTheme.colorScheme.outline
+    val visitedColor = Color(0xFF2F2B26)
+    val unvisitedColor = Color(0xFF171615)
+    val wallEdgeVisited = Color(0xFFB5ABA0)
+    val wallEdgeUnvisited = Color(0xFF47423C)
     val lockedColor = MaterialTheme.colorScheme.secondary
     val unlockedColor = BioGreen
-    val playerColor = MaterialTheme.colorScheme.primary
-    val goalColor = MaterialTheme.colorScheme.primary
+    val playerColor = MaterialTheme.colorScheme.onBackground
+    val goalColor = MaterialTheme.colorScheme.secondary
     val labelColor = MaterialTheme.colorScheme.onSurface
+    val compassColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val textMeasurer = rememberTextMeasurer()
     val roomLabelStyle = remember {
@@ -456,6 +450,14 @@ fun HospitalMapOverlay(
             fontWeight = FontWeight.Medium,
             fontSize = 7.5.sp,
             letterSpacing = 0.4.sp,
+        )
+    }
+    val compassLabelStyle = remember {
+        TextStyle(
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 9.sp,
+            letterSpacing = 0.8.sp,
         )
     }
 
@@ -478,34 +480,40 @@ fun HospitalMapOverlay(
     val goalPulse by beaconAnim.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
         label = "goal_pulse",
     )
 
+    fun isWalkableRoomCell(x: Int, z: Int): Boolean {
+        if (x < 0 || z < 0 || x >= HospitalMap.COLS || z >= HospitalMap.ROWS) return false
+        val t = map.getTile(x, z)
+        return t == TileType.FLOOR || t == TileType.DOOR || t == TileType.GLASS
+    }
+
     OverlayBackdrop(onDismiss = onClose) {
         HorrorGlassPanel(
-            shape = tacticalShape(16.dp),
-            bracketColor = CryoCyan.copy(alpha = 0.44f),
+            shape = tacticalShape(12.dp),
+            bracketColor = Color.Transparent,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 780.dp)
+                .widthIn(max = 800.dp)
                 .fillMaxHeight(0.92f)
                 .testTag("map_modal"),
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 OverlayHeader(title = stringResource(R.string.map_title), onClose = onClose)
-                HazardStripeBar(color = CryoCyan.copy(alpha = 0.45f), height = 3.dp)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
                 Spacer(Modifier.height(10.dp))
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 ) {
-                    // Left pane: blueprint canvas dynamically fitted inside available width & height
+                    // Left pane: clean architectural evacuation blueprint
                     BoxWithConstraints(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .weight(1.32f)
+                            .weight(1.38f)
                             .fillMaxHeight(),
                     ) {
                         val availAspect = if (maxHeight > 0.dp) maxWidth / maxHeight else mapAspect
@@ -515,95 +523,159 @@ fun HospitalMapOverlay(
                             Modifier.fillMaxWidth().aspectRatio(mapAspect)
                         }
                         Surface(
-                            color = VoidObsidian,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
-                            shape = tacticalShape(10.dp),
-                            modifier = fitModifier.horrorCornerBrackets(
-                                color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f),
-                                length = 10.dp,
-                                inset = 5.dp,
-                            ),
+                            color = Color(0xFF0E0D0C),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                            shape = tacticalShape(8.dp),
+                            modifier = fitModifier,
                         ) {
-                            Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+                            Canvas(modifier = Modifier.fillMaxSize().padding(10.dp)) {
                                 val cellPx = minOf(size.width / HospitalMap.COLS, size.height / HospitalMap.ROWS)
                                 val ox = (size.width - cellPx * HospitalMap.COLS) * 0.5f
                                 val oz = (size.height - cellPx * HospitalMap.ROWS) * 0.5f
 
+                                // Subtle blueprint crosshair grid behind floor plan
+                                val gridStep = cellPx * 4f
+                                val gridCol = Color.White.copy(alpha = 0.035f)
+                                var gxLine = ox
+                                while (gxLine <= ox + HospitalMap.COLS * cellPx + 0.5f) {
+                                    drawLine(gridCol, Offset(gxLine, oz), Offset(gxLine, oz + HospitalMap.ROWS * cellPx), strokeWidth = 0.7f)
+                                    gxLine += gridStep
+                                }
+                                var gzLine = oz
+                                while (gzLine <= oz + HospitalMap.ROWS * cellPx + 0.5f) {
+                                    drawLine(gridCol, Offset(ox, gzLine), Offset(ox + HospitalMap.COLS * cellPx, gzLine), strokeWidth = 0.7f)
+                                    gzLine += gridStep
+                                }
+
+                                // 1. Fill walkable floors, glass partitions, and door thresholds
                                 for (z in 0 until HospitalMap.ROWS) {
                                     for (x in 0 until HospitalMap.COLS) {
                                         val t = map.getTile(x, z)
                                         val area = map.getAreaAtCell(x, z)
                                         val visited = area in hud.visitedAreas
                                         val tl = Offset(ox + x * cellPx, oz + z * cellPx)
-                                        val sz = Size(cellPx + 0.5f, cellPx + 0.5f)
+                                        val sz = Size(cellPx + 0.6f, cellPx + 0.6f)
                                         when (t) {
                                             TileType.FLOOR -> drawRect(if (visited) visitedColor else unvisitedColor, tl, sz)
-                                            TileType.GLASS -> drawRect(CryoCyan.copy(alpha = 0.28f), tl, sz)
+                                            TileType.GLASS -> {
+                                                drawRect(Color(0xFF1F2B2E).copy(alpha = if (visited) 0.8f else 0.35f), tl, sz)
+                                            }
                                             TileType.DOOR -> {
+                                                drawRect(if (visited) visitedColor else unvisitedColor, tl, sz)
                                                 val door = map.doorsByCell[x to z]
                                                 val isUnlocked = door != null && door.id in hud.unlockedDoors
-                                                drawRect(
-                                                    if (isUnlocked) unlockedColor.copy(alpha = 0.78f) else lockedColor.copy(alpha = 0.9f),
-                                                    tl,
-                                                    sz,
-                                                )
+                                                val verticalDoor = isWalkableRoomCell(x - 1, z) && isWalkableRoomCell(x + 1, z)
+                                                val barCol = if (isUnlocked) unlockedColor.copy(alpha = 0.85f) else lockedColor.copy(alpha = 0.95f)
+                                                val barStroke = (if (isUnlocked) 1.5.dp else 2.6.dp).toPx()
+                                                if (verticalDoor) {
+                                                    val mx = tl.x + cellPx * 0.5f
+                                                    drawLine(barCol, Offset(mx, tl.y + cellPx * 0.1f), Offset(mx, tl.y + cellPx * 0.9f), strokeWidth = barStroke)
+                                                } else {
+                                                    val mz = tl.y + cellPx * 0.5f
+                                                    drawLine(barCol, Offset(tl.x + cellPx * 0.1f, mz), Offset(tl.x + cellPx * 0.9f, mz), strokeWidth = barStroke)
+                                                }
                                             }
-                                            else -> drawRect(wallColor.copy(alpha = 0.24f), tl, sz, style = Stroke(width = 0.6f))
+                                            else -> Unit
                                         }
                                     }
                                 }
 
-                                // Subtle room short-labels
+                                // 2. Contiguous architectural wall boundary lines strictly along room edges
+                                val visitedStroke = 1.6.dp.toPx()
+                                val unvisitedStroke = 1.0.dp.toPx()
+                                for (z in 0 until HospitalMap.ROWS) {
+                                    for (x in 0 until HospitalMap.COLS) {
+                                        if (!isWalkableRoomCell(x, z)) continue
+                                        val visited = map.getAreaAtCell(x, z) in hud.visitedAreas
+                                        val edgeCol = if (visited) wallEdgeVisited else wallEdgeUnvisited
+                                        val sw = if (visited) visitedStroke else unvisitedStroke
+                                        val x0 = ox + x * cellPx
+                                        val z0 = oz + z * cellPx
+                                        val x1 = x0 + cellPx
+                                        val z1 = z0 + cellPx
+                                        if (!isWalkableRoomCell(x, z - 1)) drawLine(edgeCol, Offset(x0, z0), Offset(x1, z0), strokeWidth = sw)
+                                        if (!isWalkableRoomCell(x, z + 1)) drawLine(edgeCol, Offset(x0, z1), Offset(x1, z1), strokeWidth = sw)
+                                        if (!isWalkableRoomCell(x - 1, z)) drawLine(edgeCol, Offset(x0, z0), Offset(x0, z1), strokeWidth = sw)
+                                        if (!isWalkableRoomCell(x + 1, z)) drawLine(edgeCol, Offset(x1, z0), Offset(x1, z1), strokeWidth = sw)
+                                    }
+                                }
+
+                                // 3. Subtle room short-labels with dark backing for crisp legibility
                                 if (cellPx >= 6.5f) {
                                     for ((area, centroid) in areaCentroids) {
                                         val visited = area in hud.visitedAreas
-                                        val alpha = if (visited) 0.72f else 0.28f
+                                        val alpha = if (visited) 0.86f else 0.34f
                                         val layout = textMeasurer.measure(
                                             area.shortLabel,
                                             roomLabelStyle.copy(color = labelColor.copy(alpha = alpha)),
                                         )
                                         val lx = ox + centroid.first * cellPx - layout.size.width * 0.5f
                                         val lz = oz + centroid.second * cellPx - layout.size.height * 0.5f
+                                        drawRect(
+                                            color = Color(0xFF0E0D0C).copy(alpha = if (visited) 0.62f else 0.25f),
+                                            topLeft = Offset(lx - 2.dp.toPx(), lz - 0.5.dp.toPx()),
+                                            size = Size(layout.size.width + 4.dp.toPx(), layout.size.height + 1.dp.toPx()),
+                                        )
                                         drawText(layout, topLeft = Offset(lx, lz))
                                     }
                                 }
 
-                                // Pulsing objective beacon
+                                // 4. Pulsing crimson objective beacon
                                 val gx = ox + (mission.targetX / HospitalMap.CELL) * cellPx
                                 val gz = oz + (mission.targetZ / HospitalMap.CELL) * cellPx
                                 drawCircle(
-                                    color = goalColor.copy(alpha = (1f - goalPulse) * 0.48f),
-                                    radius = cellPx * (0.75f + goalPulse * 1.45f),
+                                    color = goalColor.copy(alpha = (1f - goalPulse) * 0.52f),
+                                    radius = cellPx * (0.7f + goalPulse * 1.65f),
                                     center = Offset(gx, gz),
-                                    style = Stroke(width = 1.6.dp.toPx()),
+                                    style = Stroke(width = 1.4.dp.toPx()),
                                 )
-                                drawCircle(goalColor.copy(alpha = 0.24f), radius = cellPx * 1.1f, center = Offset(gx, gz))
-                                drawCircle(goalColor, radius = cellPx * 0.62f, center = Offset(gx, gz), style = Stroke(width = 1.8.dp.toPx()))
+                                drawCircle(goalColor.copy(alpha = 0.22f), radius = cellPx * 1.0f, center = Offset(gx, gz))
+                                drawCircle(goalColor, radius = cellPx * 0.45f, center = Offset(gx, gz))
 
-                                // Player glow halo + directional arrow
+                                // 5. Player flashlight vision cone + crisp directional arrow
                                 val px = ox + (hud.playerX / HospitalMap.CELL) * cellPx
                                 val pz = oz + (hud.playerZ / HospitalMap.CELL) * cellPx
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        listOf(playerColor.copy(alpha = 0.36f), Color.Transparent),
-                                        center = Offset(px, pz),
-                                        radius = cellPx * 1.6f,
-                                    ),
-                                    radius = cellPx * 1.6f,
-                                    center = Offset(px, pz),
-                                )
                                 val fx = sin(hud.playerYaw)
                                 val fz = -cos(hud.playerYaw)
                                 val rx = cos(hud.playerYaw)
                                 val rz = sin(hud.playerYaw)
-                                val r = cellPx * 0.78f
+
+                                val coneLen = cellPx * 3.8f
+                                val coneHalf = cellPx * 1.45f
+                                val conePath = Path().apply {
+                                    moveTo(px, pz)
+                                    lineTo(px + fx * coneLen + rx * coneHalf, pz + fz * coneLen + rz * coneHalf)
+                                    lineTo(px + fx * coneLen - rx * coneHalf, pz + fz * coneLen - rz * coneHalf)
+                                    close()
+                                }
+                                drawPath(
+                                    path = conePath,
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(Color(0xFFF3E7C9).copy(alpha = if (hud.flashlightOn) 0.34f else 0.14f), Color.Transparent),
+                                        center = Offset(px, pz),
+                                        radius = coneLen,
+                                    ),
+                                )
+
+                                val r = cellPx * 0.72f
                                 val arrow = Path().apply {
                                     moveTo(px + fx * r, pz + fz * r)
                                     lineTo(px - fx * r * 0.55f + rx * r * 0.55f, pz - fz * r * 0.55f + rz * r * 0.55f)
+                                    lineTo(px - fx * r * 0.20f, pz - fz * r * 0.20f)
                                     lineTo(px - fx * r * 0.55f - rx * r * 0.55f, pz - fz * r * 0.55f - rz * r * 0.55f)
                                     close()
                                 }
                                 drawPath(arrow, color = playerColor)
+
+                                // 6. Minimalist compass rose (U = Utara) top-right corner of blueprint
+                                val cx = size.width - 18.dp.toPx()
+                                val cy = 18.dp.toPx()
+                                drawCircle(compassColor.copy(alpha = 0.25f), radius = 11.dp.toPx(), center = Offset(cx, cy), style = Stroke(1.dp.toPx()))
+                                val northLabel = textMeasurer.measure("U", compassLabelStyle.copy(color = Color(0xFFE5D8C1)))
+                                drawText(
+                                    northLabel,
+                                    topLeft = Offset(cx - northLabel.size.width * 0.5f, cy - northLabel.size.height * 0.5f),
+                                )
                             }
                         }
                     }

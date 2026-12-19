@@ -41,7 +41,10 @@ class HospitalRenderer(
     private val textures = ProceduralTextures()
     private var staticBatches: List<StaticBatch> = emptyList()
     @Volatile private var pendingBatches: List<StaticBatch>? = null
+    @Volatile private var pendingBitmaps: List<PreparedTexture>? = null
+    private val uploadTexQueue = ArrayList<PreparedTexture>()
     @Volatile private var sceneGen = 0
+    private var shadersStage = 0
     private var texturesReady = false
     private var sceneReady = false
     private var warmupFrames = 0
@@ -116,6 +119,54 @@ class HospitalRenderer(
         GLES20.glCullFace(GLES20.GL_BACK)
         GLES20.glFrontFace(GLES20.GL_CCW)
 
+        // Defer shader compilation, bitmap decoding, and geometry prep out of onSurfaceCreated
+        // so the SurfaceView presents its first frame immediately and never triggers SurfaceSyncGroup timeout.
+        litProg = 0
+        partProg = 0
+        shadersStage = 0
+        releaseStaticVbos()
+        textures.release()
+        recycleQueuedBitmaps()
+        pendingBatches = null
+        texturesReady = false
+        sceneReady = false
+        warmupFrames = 0
+        val gen = ++sceneGen
+        Thread({
+            val preppedBitmaps = try {
+                textures.prepareAllBitmaps(resources, assets)
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            if (sceneGen == gen) {
+                pendingBitmaps = preppedBitmaps
+            } else {
+                for (item in preppedBitmaps) {
+                    if (!item.bitmap.isRecycled) item.bitmap.recycle()
+                }
+            }
+            try {
+                val objModels = ObjLoader.loadHospitalModels(assets)
+                val built = HospitalGeometry.buildStaticBatches(simulation.map, objModels)
+                if (sceneGen == gen) {
+                    pendingBatches = built
+                }
+            } catch (_: Throwable) {
+                if (sceneGen == gen) {
+                    pendingBatches = HospitalGeometry.buildStaticBatches(simulation.map, emptyMap())
+                }
+            }
+        }, "HospitalScenePreload").apply {
+            isDaemon = true
+            start()
+        }
+        lastFrameNs = System.nanoTime()
+        fpsAccumNs = 0L
+        fpsFrames = 0
+        smoothedFps = 0f
+    }
+
+    private fun compileLitShader() {
         litProg = HospitalShaders.compileProgram(HospitalShaders.LIT_VERTEX, HospitalShaders.LIT_FRAGMENT)
         aPos = GLES20.glGetAttribLocation(litProg, "aPosition")
         aNorm = GLES20.glGetAttribLocation(litProg, "aNormal")
@@ -145,7 +196,9 @@ class HospitalRenderer(
         uLightCount = GLES20.glGetUniformLocation(litProg, "uLightCount")
         uLightPosRad = GLES20.glGetUniformLocation(litProg, "uLightPosRad")
         uLightColInt = GLES20.glGetUniformLocation(litProg, "uLightColorInt")
+    }
 
+    private fun compileParticleShader() {
         partProg = HospitalShaders.compileProgram(HospitalShaders.PARTICLE_VERTEX, HospitalShaders.PARTICLE_FRAGMENT)
         paPos = GLES20.glGetAttribLocation(partProg, "aPosition")
         paPhase = GLES20.glGetAttribLocation(partProg, "aPhase")
@@ -158,33 +211,16 @@ class HospitalRenderer(
         puFlashInt = GLES20.glGetUniformLocation(partProg, "uFlashIntensity")
         puFlashOuter = GLES20.glGetUniformLocation(partProg, "uFlashOuterCos")
         puBright = GLES20.glGetUniformLocation(partProg, "uBrightness")
+        buildDustParticles()
+    }
 
-        releaseStaticVbos()
-        pendingBatches = null
-        texturesReady = false
-        sceneReady = false
-        warmupFrames = 0
-        val gen = ++sceneGen
-        Thread({
-            try {
-                val objModels = ObjLoader.loadHospitalModels(assets)
-                val built = HospitalGeometry.buildStaticBatches(simulation.map, objModels)
-                if (sceneGen == gen) {
-                    pendingBatches = built
-                }
-            } catch (_: Throwable) {
-                if (sceneGen == gen) {
-                    pendingBatches = HospitalGeometry.buildStaticBatches(simulation.map, emptyMap())
-                }
-            }
-        }, "HospitalScenePreload").apply {
-            isDaemon = true
-            start()
+    private fun recycleQueuedBitmaps() {
+        pendingBitmaps?.let { list ->
+            for (item in list) if (!item.bitmap.isRecycled) item.bitmap.recycle()
         }
-        lastFrameNs = System.nanoTime()
-        fpsAccumNs = 0L
-        fpsFrames = 0
-        smoothedFps = 0f
+        pendingBitmaps = null
+        for (item in uploadTexQueue) if (!item.bitmap.isRecycled) item.bitmap.recycle()
+        uploadTexQueue.clear()
     }
 
     private fun releaseStaticVbos() {
@@ -266,18 +302,47 @@ class HospitalRenderer(
             onFpsUpdate(smoothedFps.toInt().coerceIn(1, 240), avgMs)
         }
 
-        // Present initial dark clear frame immediately so SurfaceSyncGroup never times out (1000ms limit)
+        // Present initial dark clear frames immediately so SurfaceSyncGroup never times out (1000ms limit),
+        // then stagger shader compilation and amortized texture uploads across subsequent frames.
         if (!sceneReady) {
             GLES20.glClearColor(0.012f, 0.018f, 0.020f, 1f)
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
             warmupFrames++
-            if (warmupFrames == 2 && !texturesReady) {
-                textures.generateAll(resources, assets)
-                buildDustParticles()
-                texturesReady = true
+            if (warmupFrames <= 3) return
+
+            if (shadersStage == 0) {
+                compileLitShader()
+                shadersStage = 1
+                return
             }
+            if (shadersStage == 1) {
+                compileParticleShader()
+                shadersStage = 2
+                return
+            }
+
+            if (!texturesReady) {
+                if (uploadTexQueue.isEmpty()) {
+                    val prepared = pendingBitmaps ?: return
+                    pendingBitmaps = null
+                    uploadTexQueue.addAll(prepared)
+                }
+                var uploaded = 0
+                while (uploadTexQueue.isNotEmpty() && uploaded < 2) {
+                    val next = uploadTexQueue.removeAt(uploadTexQueue.lastIndex)
+                    if (!next.bitmap.isRecycled) {
+                        textures.uploadSingle(next)
+                    }
+                    uploaded++
+                }
+                if (uploadTexQueue.isEmpty()) {
+                    texturesReady = true
+                }
+                return
+            }
+
             val built = pendingBatches
-            if (texturesReady && built != null) {
+            if (built != null) {
                 staticBatches = built
                 pendingBatches = null
                 uploadStaticVbos()

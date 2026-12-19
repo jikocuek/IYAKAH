@@ -7,11 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,7 +25,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,7 +36,7 @@ import com.example.R
 import com.example.ui.theme.BioGreen
 import com.example.ui.theme.BrightBlood
 import com.example.ui.theme.ClinicalBone
-import com.example.ui.theme.CryoCyan
+import com.example.ui.theme.EmergencyCrimson
 import com.example.ui.theme.FpsAmber
 import com.example.ui.theme.GlassHighlight
 import com.example.ui.theme.GlassSlate
@@ -44,16 +44,16 @@ import com.example.ui.theme.MutedAsh
 import com.example.ui.theme.OxidizedIron
 import com.example.ui.theme.VoidObsidian
 
-/** Standard asymmetric chamfered armor-plate shape for the Cryo-Tactical UI redesign. */
-fun tacticalShape(cut: Dp = 10.dp): Shape = CutCornerShape(topStart = cut, bottomEnd = cut)
+/** Subtle sharp cinematic panel shape — replaces sci-fi cut corners with classic horror framing. */
+fun tacticalShape(cut: Dp = 4.dp): Shape = RoundedCornerShape((cut.value * 0.35f).coerceIn(2f, 5f).dp)
 
 /**
- * Draws sharp surgical viewfinder corner brackets around a panel or live camera feed.
+ * Draws whisper-thin archival hairline corner ticks used sparingly on formal modals/documents.
  */
 fun Modifier.horrorCornerBrackets(
-    color: Color = CryoCyan.copy(alpha = 0.50f),
-    length: Dp = 11.dp,
-    strokeWidth: Dp = 1.5.dp,
+    color: Color = OxidizedIron.copy(alpha = 0.52f),
+    length: Dp = 10.dp,
+    strokeWidth: Dp = 1.dp,
     inset: Dp = 0.dp,
 ): Modifier = drawWithContent {
     drawContent()
@@ -63,40 +63,39 @@ fun Modifier.horrorCornerBrackets(
     val w = size.width
     val h = size.height
 
-    // Top-left
     drawLine(color, Offset(pad, pad), Offset(pad + len, pad), sw)
     drawLine(color, Offset(pad, pad), Offset(pad, pad + len), sw)
-    // Top-right
+
     drawLine(color, Offset(w - pad, pad), Offset(w - pad - len, pad), sw)
     drawLine(color, Offset(w - pad, pad), Offset(w - pad, pad + len), sw)
-    // Bottom-left
+
     drawLine(color, Offset(pad, h - pad), Offset(pad + len, h - pad), sw)
     drawLine(color, Offset(pad, h - pad), Offset(pad, h - pad - len), sw)
-    // Bottom-right
+
     drawLine(color, Offset(w - pad, h - pad), Offset(w - pad - len, h - pad), sw)
     drawLine(color, Offset(w - pad, h - pad), Offset(w - pad, h - pad - len), sw)
 }
 
 /**
- * Chamfered dark-titanium tactical plate with phosphor cyan top rail highlight,
- * vertical depth gradient, subtle scan-line hatch texture, and optional corner ticks.
+ * Smoked dark archival horror panel with delicate warm-ash hairline border, subtle blood-red
+ * ember top line, and soft radial depth shadow (zero sci-fi scanlines or neon glow).
  */
 @Composable
 fun HorrorGlassPanel(
     modifier: Modifier = Modifier,
-    shape: Shape = tacticalShape(12.dp),
-    borderColor: Color = OxidizedIron.copy(alpha = 0.88f),
-    bracketColor: Color? = CryoCyan.copy(alpha = 0.34f),
-    accentRailColor: Color = CryoCyan.copy(alpha = 0.65f),
-    alpha: Float = 0.90f,
+    shape: Shape = RoundedCornerShape(4.dp),
+    borderColor: Color = OxidizedIron.copy(alpha = 0.72f),
+    bracketColor: Color? = ClinicalBone.copy(alpha = 0.16f),
+    accentRailColor: Color = EmergencyCrimson.copy(alpha = 0.72f),
+    alpha: Float = 0.94f,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Surface(
         modifier = modifier,
         shape = shape,
         color = Color.Transparent,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 10.dp,
+        border = BorderStroke(0.9.dp, borderColor),
+        shadowElevation = 18.dp,
     ) {
         Box(
             modifier = Modifier
@@ -105,41 +104,37 @@ fun HorrorGlassPanel(
                     Brush.verticalGradient(
                         listOf(
                             GlassSlate.copy(alpha = alpha),
-                            VoidObsidian.copy(alpha = (alpha + 0.06f).coerceAtMost(0.98f)),
+                            VoidObsidian.copy(alpha = (alpha + 0.04f).coerceAtMost(0.98f)),
                         ),
                     ),
                 )
                 .drawBehind {
-                    // Top glowing tactical phosphor edge bar
-                    drawLine(
-                        color = accentRailColor,
-                        start = Offset(10.dp.toPx(), 1.dp.toPx()),
-                        end = Offset(size.width * 0.42f, 1.dp.toPx()),
-                        strokeWidth = 2.dp.toPx(),
+                    // Subtle fading crimson/rust top hairline
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            0.0f to Color.Transparent,
+                            0.20f to accentRailColor,
+                            0.55f to accentRailColor.copy(alpha = 0.35f),
+                            1.0f to Color.Transparent,
+                        ),
+                        topLeft = Offset.Zero,
+                        size = size.copy(height = 1.6.dp.toPx()),
                     )
-                    // Subtle secondary specular hairline
+                    // Faint bone bevel along inner edge
                     drawLine(
-                        color = GlassHighlight,
-                        start = Offset(size.width * 0.45f, 0.8.dp.toPx()),
-                        end = Offset(size.width - 10.dp.toPx(), 0.8.dp.toPx()),
-                        strokeWidth = 0.8.dp.toPx(),
+                        color = GlassHighlight.copy(alpha = 0.12f),
+                        start = Offset(0f, 2.dp.toPx()),
+                        end = Offset(size.width, 2.dp.toPx()),
+                        strokeWidth = 0.8f,
                     )
-                    // Micro horizontal scanline texture
-                    val step = 6.dp.toPx()
-                    var y = step
-                    val scanColor = Color.White.copy(alpha = 0.016f)
-                    while (y < size.height) {
-                        drawLine(scanColor, Offset(0f, y), Offset(size.width, y), 1f)
-                        y += step
-                    }
                 }
                 .then(
                     if (bracketColor != null) {
                         Modifier.horrorCornerBrackets(
                             color = bracketColor,
-                            length = 9.dp,
-                            strokeWidth = 1.4.dp,
-                            inset = 5.dp,
+                            length = 8.dp,
+                            strokeWidth = 1.dp,
+                            inset = 6.dp,
                         )
                     } else {
                         Modifier
@@ -151,79 +146,68 @@ fun HorrorGlassPanel(
 }
 
 /**
- * Diagonal industrial hazard-stripe accent divider bar used in tactical headers & warnings.
+ * Weathered bleeding-hairline divider bar (replaces diagonal industrial hazard stripes with
+ * authentic survival horror aesthetic).
  */
 @Composable
 fun HazardStripeBar(
     modifier: Modifier = Modifier,
-    color: Color = CryoCyan.copy(alpha = 0.55f),
-    height: Dp = 4.dp,
-    stripeWidth: Dp = 7.dp,
+    color: Color = EmergencyCrimson.copy(alpha = 0.78f),
+    height: Dp = 2.dp,
+    @Suppress("UNUSED_PARAMETER") stripeWidth: Dp = 7.dp,
 ) {
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(height),
+            .height(height.coerceAtMost(2.5.dp)),
     ) {
-        val sw = stripeWidth.toPx()
-        val gap = sw * 1.1f
-        val skew = size.height * 0.9f
-        var x = -size.height
-        while (x < size.width + size.height) {
-            val path = Path().apply {
-                moveTo(x, size.height)
-                lineTo(x + skew, 0f)
-                lineTo(x + skew + sw, 0f)
-                lineTo(x + sw, size.height)
-                close()
-            }
-            drawPath(path, color)
-            x += sw + gap
-        }
+        drawRect(
+            brush = Brush.horizontalGradient(
+                0.0f to color,
+                0.55f to color.copy(alpha = 0.45f),
+                1.0f to Color.Transparent,
+            ),
+            topLeft = Offset.Zero,
+            size = size,
+        )
     }
 }
 
 /**
- * Discrete armored segmented telemetry bar for HP, Stamina, and Battery.
+ * Smooth diegetic horror gauge bar for HP / Stamina (no blocky sci-fi segmented tiles).
  */
 @Composable
 fun SegmentedTelemetryBar(
     valueFraction: Float,
     activeColor: Color,
     modifier: Modifier = Modifier,
-    segments: Int = 10,
-    trackColor: Color = Color.White.copy(alpha = 0.09f),
-    height: Dp = 6.dp,
-    gap: Dp = 2.dp,
+    @Suppress("UNUSED_PARAMETER") segments: Int = 10,
+    trackColor: Color = Color.White.copy(alpha = 0.11f),
+    height: Dp = 4.dp,
+    @Suppress("UNUSED_PARAMETER") gap: Dp = 0.dp,
 ) {
     val clamped = valueFraction.coerceIn(0f, 1f)
-    Row(
-        modifier = modifier.height(height),
-        horizontalArrangement = Arrangement.spacedBy(gap),
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
+        modifier = modifier
+            .height(height)
+            .clip(RoundedCornerShape(2.dp))
+            .background(trackColor),
     ) {
-        for (i in 0 until segments) {
-            val segStart = i.toFloat() / segments
-            val fill = ((clamped - segStart) * segments).coerceIn(0f, 1f)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(height)
-                    .clip(CutCornerShape(topStart = 2.dp, bottomEnd = 2.dp))
-                    .background(
-                        when {
-                            fill >= 0.98f -> activeColor
-                            fill > 0.05f -> activeColor.copy(alpha = 0.35f + fill * 0.65f)
-                            else -> trackColor
-                        },
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(clamped)
+                .fillMaxHeight()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(activeColor.copy(alpha = 0.78f), activeColor),
                     ),
-            )
-        }
+                ),
+        )
     }
 }
 
 /**
- * Sharp chamfered real-time FPS & frame-time telemetry badge with live color status indicator.
+ * Discreet minimalist real-time FPS badge for players who enable it in Settings.
  */
 @Composable
 fun FpsOverlayBadge(
@@ -238,42 +222,42 @@ fun FpsOverlayBadge(
     }
     Surface(
         modifier = modifier.testTag("hud_fps_badge"),
-        shape = tacticalShape(6.dp),
-        color = VoidObsidian.copy(alpha = 0.84f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(3.dp),
+        color = VoidObsidian.copy(alpha = 0.72f),
+        border = BorderStroke(0.7.dp, OxidizedIron.copy(alpha = 0.55f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(5.dp, 9.dp)
-                    .background(accent),
+                    .size(5.dp)
+                    .background(accent, RoundedCornerShape(50)),
             )
             Text(
                 text = stringResource(R.string.hud_fps_format, fps),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.6.sp,
                 ),
-                color = accent,
+                color = ClinicalBone.copy(alpha = 0.88f),
                 maxLines = 1,
             )
             Text(
-                text = "|",
+                text = "·",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                color = MutedAsh.copy(alpha = 0.45f),
+                color = MutedAsh.copy(alpha = 0.5f),
             )
             Text(
                 text = stringResource(R.string.hud_ms_format, frameMs),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.5.sp,
-                    letterSpacing = 0.4.sp,
+                    fontSize = 9.sp,
+                    letterSpacing = 0.3.sp,
                 ),
-                color = ClinicalBone.copy(alpha = 0.82f),
+                color = MutedAsh.copy(alpha = 0.78f),
                 maxLines = 1,
             )
         }
